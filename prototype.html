@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CMDB Rule Wizard — Prototype</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/design-system/2.21.4/styles/salesforce-lightning-design-system.min.css" />
+<style>
+  /* ===== Layout ===== */
+  body { margin: 0; font-family: 'Salesforce Sans', Arial, sans-serif; background: #f3f3f3; }
+  .wizard-shell { display: flex; flex-direction: column; height: 100vh; }
+
+  .wizard-page-header {
+    background: #fff;
+    border-bottom: 1px solid #dddbda;
+    padding: 0.75rem 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .wizard-body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ===== Left Panel ===== */
+  .wizard-left-panel {
+    width: 260px;
+    min-width: 240px;
+    background: #f3f3f3;
+    border-right: 1px solid #dddbda;
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .wizard-illustration-box {
+    background: #e8f0fb;
+    border-radius: 4px;
+    padding: 1.5rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .wizard-illustration-box svg { width: 120px; height: 100px; }
+
+  /* Progress indicator (vertical) */
+  .progress-list { list-style: none; margin: 0; padding: 0; }
+  .progress-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.5rem 0;
+    position: relative;
+    cursor: pointer;
+  }
+  .progress-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 32px;
+    width: 2px;
+    height: calc(100% - 4px);
+    background: #dddbda;
+  }
+  .progress-item.is-complete::after,
+  .progress-item.is-current::after { background: #2e844a; }
+
+  .progress-marker {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 0.75rem;
+    cursor: pointer;
+    margin-top: 2px;
+  }
+  .progress-marker.complete { background: #2e844a; }
+  .progress-marker.active   { background: #0176d3; }
+  .progress-marker.inactive { background: #fff; border: 2px solid #c9c7c5; }
+
+  .progress-marker svg { width: 12px; height: 12px; fill: #fff; }
+  .progress-label { font-size: 14px; line-height: 1.4; }
+  .progress-label.label-complete { color: #2e844a; }
+  .progress-label.label-active   { color: #0176d3; font-weight: 600; }
+  .progress-label.label-inactive { color: #706e6b; }
+
+  /* ===== Main Content ===== */
+  .wizard-main { flex: 1; overflow-y: auto; padding: 1.5rem; }
+
+  .wizard-card {
+    background: #fff;
+    border: 1px solid #dddbda;
+    border-radius: 4px;
+    padding: 1.5rem;
+  }
+
+  /* ===== Form elements ===== */
+  .form-group { margin-bottom: 1rem; }
+  .form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #3e3e3c;
+    margin-bottom: 0.25rem;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #dddbda;
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+    font-size: 14px;
+    color: #181818;
+    background: #fff;
+    transition: border-color 0.1s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: #0176d3;
+    box-shadow: 0 0 0 3px rgba(1,118,211,0.15);
+  }
+  .form-textarea { resize: vertical; min-height: 80px; }
+
+  /* Toggle */
+  .toggle-wrap { display: flex; align-items: center; gap: 0.5rem; }
+  .toggle { position: relative; width: 40px; height: 22px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: #c9c7c5; border-radius: 22px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; left: 3px; top: 3px;
+    transition: transform 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: #0176d3; }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+  /* ===== Step 2 — Condition Builder ===== */
+  .expr-box {
+    background: #f3f3f3; border-radius: 4px; padding: 0.75rem;
+    font-size: 13px; color: #444; min-height: 48px;
+    border: 1px solid #e0e0e0; margin-bottom: 1rem;
+  }
+
+  .flag-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .flag-row .form-select { max-width: 180px; }
+  .flag-row span { font-size: 14px; white-space: nowrap; }
+
+  .condition-group { margin-bottom: 0.75rem; }
+  .and-connector {
+    display: inline-block; background: #444; color: #fff;
+    font-size: 11px; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px;
+  }
+  .condition-row {
+    display: flex; align-items: flex-end; gap: 0.5rem;
+    flex-wrap: wrap; margin-bottom: 0.5rem;
+  }
+  .condition-row .and-label {
+    min-width: 36px; font-size: 12px; color: #706e6b;
+    padding-bottom: 0.5rem; font-weight: 600;
+  }
+  .condition-row .form-select { flex: 1; min-width: 120px; }
+  .condition-row .remove-btn {
+    background: none; border: 1px solid #dddbda; border-radius: 4px;
+    width: 32px; height: 32px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; color: #706e6b;
+    flex-shrink: 0; font-size: 16px;
+  }
+  .condition-row .remove-btn:hover { background: #fef1ee; border-color: #c23934; color: #c23934; }
+
+  .nested-group-box {
+    background: #f9f9f9; border: 1px solid #e0e0e0;
+    border-radius: 4px; padding: 0.75rem; margin-bottom: 0.5rem;
+  }
+  .add-buttons { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+
+  /* ===== Step 3 Summary ===== */
+  .summary-box {
+    background: #f3f3f3; border-radius: 4px; padding: 0.75rem;
+    font-size: 14px; color: #444; min-height: 48px;
+    border: 1px solid #e0e0e0; margin-bottom: 1rem;
+  }
+  .mono-box {
+    background: #f3f3f3; border-radius: 4px; padding: 0.75rem;
+    font-family: monospace; font-size: 13px; color: #444; min-height: 48px;
+    border: 1px solid #e0e0e0; white-space: pre-wrap;
+  }
+
+  /* ===== Agentforce Panel ===== */
+  .agentforce-panel {
+    width: 320px; min-width: 280px;
+    border-left: 1px solid #dddbda;
+    display: flex; flex-direction: column;
+    background: #fff; flex-shrink: 0;
+  }
+  .af-header {
+    display: flex; align-items: center;
+    padding: 0.75rem; border-bottom: 1px solid #dddbda; gap: 0.5rem;
+  }
+  .af-title {
+    font-size: 14px; font-weight: 700; color: #0176d3;
+    background: none; border: none; cursor: pointer; padding: 0;
+  }
+  .af-header-actions { margin-left: auto; display: flex; gap: 0.25rem; }
+  .af-icon-btn {
+    background: none; border: none; cursor: pointer;
+    color: #706e6b; padding: 4px; border-radius: 4px;
+    font-size: 16px; display: flex; align-items: center;
+  }
+  .af-icon-btn:hover { background: #f3f3f3; }
+
+  .af-chat {
+    flex: 1; overflow-y: auto; padding: 0.75rem;
+    display: flex; flex-direction: column; gap: 0.75rem;
+  }
+  .agent-row { display: flex; align-items: flex-start; gap: 0.5rem; }
+  .agent-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #0176d3; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0;
+  }
+  .agent-avatar svg { width: 14px; height: 14px; fill: #fff; }
+  .agent-bubble {
+    background: #f3f3f3; border-radius: 4px; padding: 0.5rem 0.75rem;
+    font-size: 13px; flex: 1; line-height: 1.5;
+  }
+  .agent-bubble p { margin: 0 0 0.5rem; }
+  .agent-bubble p:last-child { margin-bottom: 0; }
+
+  .user-row { display: flex; align-items: flex-start; gap: 0.5rem; justify-content: flex-end; }
+  .user-bubble {
+    background: #e8f0fb; border-radius: 4px; padding: 0.5rem 0.75rem;
+    font-size: 13px; max-width: 85%;
+  }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #c9a96e; color: #fff; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  .radio-opt { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; font-size: 13px; cursor: pointer; }
+  .apply-cancel { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+  .af-input-wrap {
+    border-top: 1px solid #dddbda; padding: 0.75rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .af-input {
+    flex: 1; border: 1px solid #dddbda; border-radius: 4px;
+    padding: 0.5rem 0.75rem; font-size: 13px; outline: none;
+  }
+  .af-input:focus { border-color: #0176d3; box-shadow: 0 0 0 3px rgba(1,118,211,0.15); }
+  .af-send-btn {
+    background: none; border: none; cursor: pointer; color: #0176d3;
+    padding: 4px; border-radius: 4px;
+  }
+  .af-send-btn:hover { background: #e8f0fb; }
+
+  .agentforce-collapsed {
+    width: 40px; border-left: 1px solid #dddbda;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff; cursor: pointer; border-top: none; border-bottom: none; border-right: none;
+  }
+  .collapsed-label {
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 13px; color: #0176d3; font-weight: 700;
+    padding: 0.75rem 0; user-select: none;
+  }
+
+  /* ===== Footer ===== */
+  .wizard-footer {
+    background: #fff; border-top: 1px solid #dddbda;
+    padding: 0.75rem 1.5rem; display: flex;
+    justify-content: space-between; align-items: center;
+    flex-shrink: 0;
+  }
+  .footer-right { display: flex; gap: 0.5rem; }
+
+  /* ===== Buttons ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 4px; font-size: 14px; font-weight: 600;
+    padding: 0 1rem; height: 32px; cursor: pointer;
+    border: 1px solid transparent; transition: background 0.1s, border-color 0.1s;
+    white-space: nowrap;
+  }
+  .btn-neutral {
+    background: #fff; border-color: #dddbda; color: #0176d3;
+  }
+  .btn-neutral:hover { background: #f3f3f3; }
+  .btn-brand   { background: #0176d3; color: #fff; }
+  .btn-brand:hover { background: #014486; }
+  .btn-sm { height: 26px; font-size: 12px; padding: 0 0.75rem; }
+
+  /* ===== Combobox wrapper ===== */
+  .combobox-wrap { position: relative; display: inline-block; width: 100%; }
+  .combobox-wrap::after {
+    content: '▾'; position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%); pointer-events: none; font-size: 12px; color: #706e6b;
+  }
+  .form-select { appearance: none; -webkit-appearance: none; padding-right: 1.75rem; }
+</style>
+</head>
+<body>
+<div class="wizard-shell" id="app">
+
+  <!-- Page Header -->
+  <div class="wizard-page-header">
+    <h1 class="slds-text-heading_large" style="margin:0">Add new Rule</h1>
+  </div>
+
+  <!-- Body -->
+  <div class="wizard-body">
+
+    <!-- Left Panel -->
+    <div class="wizard-left-panel">
+      <div>
+        <!-- Illustration -->
+        <div class="wizard-illustration-box">
+          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="50" width="100" height="40" rx="4" fill="#c0d9f5"/>
+            <rect x="20" y="30" width="60" height="45" rx="4" fill="#fff" stroke="#c0d9f5"/>
+            <rect x="28" y="38" width="44" height="4" rx="2" fill="#0176d3"/>
+            <rect x="28" y="46" width="30" height="3" rx="1.5" fill="#c9c7c5"/>
+            <rect x="28" y="53" width="36" height="3" rx="1.5" fill="#c9c7c5"/>
+            <circle cx="90" cy="42" r="14" fill="#f3f3f3" stroke="#e0e0e0"/>
+            <circle cx="90" cy="38" r="5" fill="#0176d3"/>
+            <path d="M80 56 Q90 46 100 56" fill="#0176d3"/>
+            <!-- plant -->
+            <rect x="85" y="72" width="4" height="14" fill="#2e844a"/>
+            <ellipse cx="87" cy="72" rx="6" ry="8" fill="#2e844a"/>
+            <ellipse cx="82" cy="76" rx="4" ry="6" fill="#2e844a" transform="rotate(-20 82 76)"/>
+            <ellipse cx="92" cy="76" rx="4" ry="6" fill="#2e844a" transform="rotate(20 92 76)"/>
+            <rect x="83" y="84" width="8" height="6" rx="2" fill="#c9a96e"/>
+          </svg>
+        </div>
+
+        <!-- Progress Steps -->
+        <ol class="progress-list" id="progressList"></ol>
+      </div>
+      <p style="font-size:12px;color:#706e6b;margin-top:1.5rem;line-height:1.5">
+        Rules define ways to make sure your database is compliant, correct and complete.
+        <a href="#" style="color:#0176d3">Learn more</a>
+      </p>
+    </div>
+
+    <!-- Main content -->
+    <div class="wizard-main" id="mainContent"></div>
+
+    <!-- Agentforce panel placeholder -->
+    <div id="agentforceContainer"></div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="wizard-footer">
+    <div id="footerLeft"></div>
+    <div class="footer-right" id="footerRight"></div>
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────
+const FLAG_OPTIONS = [
+  { label: 'Select Flag', value: '' },
+  { label: 'Non Compliant', value: 'non_compliant' },
+  { label: 'Incomplete', value: 'incomplete' },
+  { label: 'Stale (incorrect)', value: 'stale' }
+];
+const ACTION_WHEN_OPTIONS = [
+  { label: 'All of conditions are met (AND)', value: 'AND' },
+  { label: 'Any of conditions are met (OR)', value: 'OR' }
+];
+const RESOURCE_OPTIONS = [
+  { label: 'Select', value: '' },
+  { label: 'CI Type', value: 'CI Type' },
+  { label: 'Status', value: 'Status' },
+  { label: 'Component', value: 'Component' },
+  { label: 'Last scan', value: 'Last scan' }
+];
+const OPERATOR_OPTIONS = [
+  { label: 'Select', value: '' },
+  { label: 'Equals', value: 'Equals' },
+  { label: 'Not Equals', value: 'Not Equals' },
+  { label: 'Greater Than', value: 'greater_than' },
+  { label: 'Less Than', value: 'less_than' }
+];
+const VALUE_OPTIONS = [
+  { label: 'Select value', value: '' },
+  { label: 'Laptop', value: 'Laptop' },
+  { label: 'In Use', value: 'In Use' },
+  { label: 'Anti virus', value: 'Anti virus' },
+  { label: '1 week', value: '1 week' }
+];
+
+let _cid = 1, _gid = 1, _mid = 10;
+const newCondition = (showAnd = false) => ({ id: `c${_cid++}`, resource: '', operator: '', value: '', showAnd });
+const newGroup = (isNested = false, showConnector = false) => ({
+  id: `g${_gid++}`, isNested, actionWhen: 'AND',
+  conditions: [newCondition()], showConnector
+});
+
+const state = {
+  step: 1,
+  ruleName: '',
+  ruleDescription: '',
+  ruleEnabled: true,
+  selectedFlag: '',
+  actionWhen: 'AND',
+  conditionGroups: [newGroup(false, false)],
+  showAgentforce: true,
+  agentInput: '',
+  messages: [
+    {
+      id: 'agent-init', isAgent: true,
+      text: "Hi! Tell me how you'd like to filter your data and I'll set up the conditions for you. You have 3 options -",
+      options: [
+        { label: 'Non Compliant', value: 'non_compliant', checked: true },
+        { label: 'Incomplete',    value: 'incomplete',    checked: false },
+        { label: 'Stale',         value: 'stale',         checked: false }
+      ],
+      showApplyCancel: false
+    }
+  ]
+};
+
+// ─── Computed ────────────────────────────────────────────────────
+function resultingExpression() {
+  if (!state.selectedFlag) return 'The resulting expression will appear here. You can use Agentforce as well to type in your condition';
+  const flagLabel = (FLAG_OPTIONS.find(f => f.value === state.selectedFlag) || {}).label || '';
+  const parts = [];
+  state.conditionGroups.forEach(g => {
+    if (g.isNested) {
+      const nested = g.conditions
+        .filter(c => c.resource && c.operator && c.value)
+        .map(c => `${c.resource} ${c.operator} '${c.value}'`)
+        .join(` ${g.actionWhen} `);
+      if (nested) parts.push(`(( ${nested} ))`);
+    } else {
+      g.conditions.filter(c => c.resource && c.operator && c.value)
+        .forEach(c => parts.push(`${c.resource} == '${c.value}'`));
+    }
+  });
+  const expr = parts.join(` ${state.actionWhen} `);
+  return `Mark a CI as ${flagLabel}${expr ? ` when ${expr}` : ''}`;
+}
+
+function naturalLanguageSummary() {
+  const conds = [];
+  state.conditionGroups.forEach(g =>
+    g.conditions.filter(c => c.resource && c.value)
+      .forEach(c => conds.push(`${c.resource} is "${c.value}"`))
+  );
+  if (!conds.length) return '(No conditions defined yet)';
+  const flag = (FLAG_OPTIONS.find(f => f.value === state.selectedFlag) || {}).label || '(flag not set)';
+  return `If a ${conds.join(' but ')} mark the CI as ${flag}`;
+}
+
+// ─── Render helpers ──────────────────────────────────────────────
+function select(opts, value, cls = '') {
+  return `<div class="combobox-wrap${cls ? ' '+cls : ''}">
+    <select class="form-select">${opts.map(o =>
+      `<option value="${o.value}"${o.value === value ? ' selected' : ''}>${o.label}</option>`
+    ).join('')}</select></div>`;
+}
+
+function renderProgress() {
+  const steps = [
+    { id: 1, label: 'Define Your Rule' },
+    { id: 2, label: 'Define Criteria' },
+    { id: 3, label: 'Summary' }
+  ];
+  document.getElementById('progressList').innerHTML = steps.map(s => {
+    const done    = s.id < state.step;
+    const current = s.id === state.step;
+    const cls = done ? 'is-complete' : current ? 'is-current' : '';
+    const markerCls = done ? 'complete' : current ? 'active' : 'inactive';
+    const labelCls  = done ? 'label-complete' : current ? 'label-active' : 'label-inactive';
+    const icon = done
+      ? `<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`
+      : current
+      ? `<span style="width:8px;height:8px;border-radius:50%;background:#fff;display:block"></span>`
+      : '';
+    return `<li class="progress-item ${cls}" data-step="${s.id}" onclick="goStep(${s.id})">
+      <button class="progress-marker ${markerCls}" aria-label="${s.label}">${icon}</button>
+      <span class="progress-label ${labelCls}">${s.label}</span>
+    </li>`;
+  }).join('');
+}
+
+function renderStep1() {
+  return `<div class="wizard-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <h2 class="slds-text-heading_medium">Step 1 : Define Rule</h2>
+      <div class="toggle-wrap">
+        <span style="font-size:14px">Enabled</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggleEnabled"${state.ruleEnabled ? ' checked' : ''} onchange="setEnabled(this.checked)"/>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="ruleName">Rule name</label>
+      <input class="form-input" id="ruleName" type="text" value="${esc(state.ruleName)}"
+             placeholder="Compliance Example 1" oninput="state.ruleName=this.value"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="ruleDesc">Description</label>
+      <textarea class="form-textarea" id="ruleDesc" placeholder="Lorem ipsum"
+                oninput="state.ruleDescription=this.value" maxlength="500">${esc(state.ruleDescription)}</textarea>
+    </div>
+  </div>`;
+}
+
+function renderConditionRow(g, c) {
+  return `<div class="condition-row" data-gid="${g.id}" data-cid="${c.id}">
+    <span class="and-label">${c.showAnd ? 'AND' : ''}</span>
+    ${select(RESOURCE_OPTIONS, c.resource, 'res-sel')}
+    ${select(OPERATOR_OPTIONS, c.operator, 'op-sel')}
+    ${select(VALUE_OPTIONS, c.value, 'val-sel')}
+    <button class="remove-btn" title="Remove condition" onclick="removeCondition('${g.id}','${c.id}')">✕</button>
+  </div>`;
+}
+
+function renderStep2() {
+  const groups = state.conditionGroups.map(g => {
+    const connector = g.showConnector
+      ? `<div style="margin-bottom:6px"><span class="and-connector">AND</span></div>` : '';
+    const inner = g.conditions.map(c => renderConditionRow(g, c)).join('');
+    const addBtn = g.isNested
+      ? `<button class="btn btn-neutral btn-sm" style="margin-top:6px" onclick="addConditionToGroup('${g.id}')">+ Add Condition</button>` : '';
+    const wrap = g.isNested
+      ? `<div class="nested-group-box">
+          <div class="form-group" style="margin-bottom:0.5rem">
+            <label class="form-label" style="font-size:12px">Take Action When...</label>
+            ${select(ACTION_WHEN_OPTIONS, g.actionWhen).replace('<select', `<select onchange="setGroupAction('${g.id}',this.value)"`)}
+          </div>
+          ${inner}${addBtn}</div>`
+      : `${inner}`;
+    return `<div class="condition-group">${connector}${wrap}</div>`;
+  }).join('');
+
+  return `<div class="wizard-card">
+    <h2 class="slds-text-heading_medium" style="margin-bottom:1rem">Step 2 : Define Criteria</h2>
+
+    <p class="form-label">Resulting Expression</p>
+    <div class="expr-box" id="exprBox">${esc(resultingExpression())}</div>
+
+    <div class="flag-row">
+      <span>Mark a CI as</span>
+      ${select(FLAG_OPTIONS, state.selectedFlag).replace('<select', '<select onchange="setFlag(this.value)"')}
+      <span>when</span>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Take Action When</label>
+      ${select(ACTION_WHEN_OPTIONS, state.actionWhen).replace('<select', '<select onchange="setActionWhen(this.value)"')}
+    </div>
+
+    ${groups}
+
+    <div class="add-buttons">
+      <button class="btn btn-neutral" onclick="addConditionToRoot()">+ Add Condition</button>
+      <button class="btn btn-neutral" onclick="addGroup()">+ Add Group</button>
+    </div>
+  </div>`;
+}
+
+function renderStep3() {
+  return `<div class="wizard-card">
+    <h2 class="slds-text-heading_medium" style="margin-bottom:1rem">Step 3 : Summary</h2>
+    <p class="form-label">Your conditions</p>
+    <div class="summary-box">${esc(naturalLanguageSummary())}</div>
+    <p class="form-label">Resulting Expression</p>
+    <div class="mono-box">${esc(resultingExpression())}</div>
+    <div style="margin-top:1rem;padding:1rem;background:#f0fff4;border:1px solid #2e844a;border-radius:4px;font-size:14px;color:#2e844a">
+      ✓ Your rule is ready to save.
+    </div>
+  </div>`;
+}
+
+function renderAgentforce() {
+  const c = document.getElementById('agentforceContainer');
+  if (!state.showAgentforce) {
+    c.innerHTML = `<button class="agentforce-collapsed" onclick="toggleAf()" aria-label="Open Agentforce panel">
+      <span class="collapsed-label">◀ Agentforce</span>
+    </button>`;
+    return;
+  }
+
+  const msgs = state.messages.map(m => {
+    if (m.isAgent) {
+      const opts = m.options ? `<fieldset style="border:none;padding:0;margin:0.25rem 0 0">
+        <legend class="slds-assistive-text">Select flag</legend>
+        ${m.options.map(o => `<label class="radio-opt">
+          <input type="radio" name="af-opt-${m.id}" value="${o.value}"${o.checked ? ' checked' : ''}
+                 onchange="selectAgentOpt('${m.id}','${o.value}')"/> ${o.label}
+        </label>`).join('')}
+      </fieldset>` : '';
+      const applyCancel = m.showApplyCancel ? `<div class="apply-cancel">
+        <button class="btn btn-neutral btn-sm" onclick="agentApply('${m.id}')">Apply</button>
+        <button class="btn btn-neutral btn-sm" onclick="agentCancel('${m.id}')">Cancel</button>
+      </div>` : '';
+      return `<div class="agent-row">
+        <div class="agent-avatar">
+          <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+        </div>
+        <div class="agent-bubble"><p>${esc(m.text)}</p>${opts}${applyCancel}</div>
+      </div>`;
+    } else {
+      return `<div class="user-row">
+        <div class="user-bubble"><p style="margin:0">${esc(m.text)}</p></div>
+        <div class="user-avatar">U</div>
+      </div>`;
+    }
+  }).join('');
+
+  c.innerHTML = `<aside class="agentforce-panel" aria-label="Agentforce assistant">
+    <div class="af-header">
+      <button class="af-title" onclick="toggleAf()">Agentforce ▾</button>
+      <div class="af-header-actions">
+        <button class="af-icon-btn" title="Info">ℹ</button>
+        <button class="af-icon-btn" title="More">⋯</button>
+        <button class="af-icon-btn" title="Pin">📌</button>
+        <button class="af-icon-btn" title="Close" onclick="toggleAf()">✕</button>
+      </div>
+    </div>
+    <div class="af-chat" id="afChat" role="log" aria-live="polite">${msgs}</div>
+    <div class="af-input-wrap">
+      <input class="af-input" type="text" id="afInput" placeholder="Describe your task or ask a question..."
+             value="${esc(state.agentInput)}"
+             oninput="state.agentInput=this.value"
+             onkeydown="if(event.key==='Enter'&&this.value.trim()){sendMessage(this.value.trim());this.value='';state.agentInput=''}"/>
+      <button class="af-send-btn" title="Send" onclick="sendFromBtn()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#0176d3"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </aside>`;
+
+  // Scroll chat to bottom
+  requestAnimationFrame(() => {
+    const chat = document.getElementById('afChat');
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  });
+}
+
+function renderFooter() {
+  const left = document.getElementById('footerLeft');
+  const right = document.getElementById('footerRight');
+  left.innerHTML = state.step > 1
+    ? `<button class="btn btn-neutral" onclick="goBack()">Back</button>` : '';
+  right.innerHTML =
+    `<button class="btn btn-neutral" onclick="alert('Cancelled')">Cancel</button>` +
+    (state.step < 3 ? `<button class="btn btn-brand" onclick="goNext()">Next</button>` : '') +
+    (state.step === 3 ? `<button class="btn btn-brand" onclick="doSave()">Save</button>` : '');
+}
+
+function renderMain() {
+  const m = document.getElementById('mainContent');
+  if (state.step === 1) m.innerHTML = renderStep1();
+  else if (state.step === 2) m.innerHTML = renderStep2();
+  else m.innerHTML = renderStep3();
+  // wire up select changes for conditions in step 2
+  if (state.step === 2) {
+    document.querySelectorAll('.condition-row').forEach(row => {
+      const gid = row.dataset.gid, cid = row.dataset.cid;
+      const selects = row.querySelectorAll('select');
+      const fields = ['resource', 'operator', 'value'];
+      selects.forEach((sel, i) => {
+        sel.onchange = () => {
+          const g = state.conditionGroups.find(x => x.id === gid);
+          const c = g && g.conditions.find(x => x.id === cid);
+          if (c) { c[fields[i]] = sel.value; refreshExpr(); }
+        };
+      });
+    });
+  }
+}
+
+function render() {
+  renderProgress();
+  renderMain();
+  renderAgentforce();
+  renderFooter();
+}
+
+// ─── Actions ─────────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function goStep(s) { if (s < state.step) { state.step = s; render(); } }
+function goNext()  { if (state.step < 3) { state.step++; render(); } }
+function goBack()  { if (state.step > 1) { state.step--; render(); } }
+function setEnabled(v)    { state.ruleEnabled = v; }
+function setFlag(v)       { state.selectedFlag = v; refreshExpr(); }
+function setActionWhen(v) { state.actionWhen = v; refreshExpr(); }
+function setGroupAction(gid, v) {
+  const g = state.conditionGroups.find(x => x.id === gid);
+  if (g) { g.actionWhen = v; refreshExpr(); }
+}
+function refreshExpr() {
+  const box = document.getElementById('exprBox');
+  if (box) box.textContent = resultingExpression();
+}
+function addConditionToRoot() {
+  const root = state.conditionGroups.find(g => !g.isNested);
+  if (root) { root.conditions.push(newCondition(root.conditions.length > 0)); renderMain(); }
+}
+function addConditionToGroup(gid) {
+  const g = state.conditionGroups.find(x => x.id === gid);
+  if (g) { g.conditions.push(newCondition(g.conditions.length > 0)); renderMain(); }
+}
+function addGroup() {
+  state.conditionGroups.push(newGroup(true, state.conditionGroups.length > 0));
+  renderMain();
+}
+function removeCondition(gid, cid) {
+  const g = state.conditionGroups.find(x => x.id === gid);
+  if (!g) return;
+  g.conditions = g.conditions.filter(c => c.id !== cid);
+  g.conditions.forEach((c, i) => { c.showAnd = i > 0; });
+  if (g.conditions.length === 0 && g.isNested) {
+    state.conditionGroups = state.conditionGroups.filter(x => x.id !== gid);
+    state.conditionGroups.forEach((x, i) => { x.showConnector = i > 0; });
+  }
+  renderMain();
+}
+function toggleAf() { state.showAgentforce = !state.showAgentforce; renderAgentforce(); }
+
+// Agentforce
+function selectAgentOpt(msgId, val) {
+  const m = state.messages.find(x => x.id === msgId);
+  if (m && m.options) m.options.forEach(o => { o.checked = o.value === val; });
+}
+function agentApply(msgId) {
+  const m = state.messages.find(x => x.id === msgId);
+  if (m) m.showApplyCancel = false;
+  addAgentMsg('Your conditions have been applied. Type "complete" to proceed to the summary.');
+}
+function agentCancel(msgId) {
+  const m = state.messages.find(x => x.id === msgId);
+  if (m) m.showApplyCancel = false;
+  renderAgentforce();
+}
+function sendFromBtn() {
+  const inp = document.getElementById('afInput');
+  if (inp && inp.value.trim()) {
+    sendMessage(inp.value.trim());
+    inp.value = '';
+    state.agentInput = '';
+  }
+}
+function sendMessage(text) {
+  state.messages.push({ id: `msg-${_mid++}`, isAgent: false, text });
+  renderAgentforce();
+  setTimeout(() => handleAgentReply(text), 400);
+}
+function addAgentMsg(text, options = null, showApplyCancel = false) {
+  state.messages.push({ id: `msg-${_mid++}`, isAgent: true, text, options, showApplyCancel });
+  renderAgentforce();
+}
+function handleAgentReply(text) {
+  const lower = text.toLowerCase();
+  if (lower.includes('condition') || lower.includes('laptop') || lower.includes('apply')) {
+    addAgentMsg(
+      'I will add the conditions based on your input. Note: Anytime your condition is complete, please type "complete" so I can summarize your condition.',
+      null, true
+    );
+  } else if (lower.includes('complete')) {
+    addAgentMsg(`Thanks! To summarize: "${naturalLanguageSummary()}". You can go to the next section to see the complete summary and resulting expression.`);
+  } else {
+    addAgentMsg('Thank you, please type in your condition.');
+  }
+}
+function doSave() {
+  const payload = {
+    ruleName: state.ruleName,
+    ruleDescription: state.ruleDescription,
+    ruleEnabled: state.ruleEnabled,
+    selectedFlag: state.selectedFlag,
+    actionWhen: state.actionWhen,
+    conditionGroups: state.conditionGroups,
+    resultingExpression: resultingExpression()
+  };
+  alert('Rule saved!\n\n' + JSON.stringify(payload, null, 2));
+}
+
+// ─── Init ─────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
