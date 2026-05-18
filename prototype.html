@@ -3,319 +3,195 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CMDB Rule Wizard — Prototype</title>
+<title>CMDB Rule Wizard</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/design-system/2.21.4/styles/salesforce-lightning-design-system.min.css" />
 <style>
-  /* ===== Layout ===== */
-  body { margin: 0; font-family: 'Salesforce Sans', Arial, sans-serif; background: #f3f3f3; }
-  .wizard-shell { display: flex; flex-direction: column; height: 100vh; }
+  /* Shell */
+  html, body { margin: 0; height: 100%; }
+  .slds-wcag { height: 100vh; display: flex; flex-direction: column; font-family: 'Salesforce Sans', Arial, sans-serif; background: #f3f3f3; }
 
-  .wizard-page-header {
-    background: #fff;
-    border-bottom: 1px solid #dddbda;
-    padding: 0.75rem 1.5rem;
-    flex-shrink: 0;
-  }
+  /* Page header */
+  .slds-page-header { background: #fff; border-bottom: 1px solid #dddbda; flex-shrink: 0; border-radius: 0; }
 
-  .wizard-body {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-  }
+  /* Body row */
+  .wizard-body { display: flex; flex: 1; overflow: hidden; }
 
-  /* ===== Left Panel ===== */
+  /* Left panel */
   .wizard-left-panel {
-    width: 260px;
-    min-width: 240px;
-    background: #f3f3f3;
-    border-right: 1px solid #dddbda;
-    padding: 1.5rem 1rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    flex-shrink: 0;
+    width: 260px; min-width: 240px; flex-shrink: 0;
+    background: #f3f3f3; border-right: 1px solid #dddbda;
+    padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;
   }
 
-  .wizard-illustration-box {
-    background: #e8f0fb;
-    border-radius: 4px;
-    padding: 1.5rem;
-    text-align: center;
-    margin-bottom: 1.5rem;
+  /* Illustration */
+  .wizard-illustration {
+    background: #e8f0fb; border-radius: 4px;
+    padding: 1.25rem; text-align: center; margin-bottom: 1.25rem;
   }
-  .wizard-illustration-box svg { width: 120px; height: 100px; }
+  .wizard-illustration svg { width: 130px; height: 110px; }
 
-  /* Progress indicator (vertical) */
-  .progress-list { list-style: none; margin: 0; padding: 0; }
-  .progress-item {
-    display: flex;
-    align-items: flex-start;
-    padding: 0.5rem 0;
-    position: relative;
-    cursor: pointer;
+  /* Progress vertical */
+  .slds-progress_vertical .slds-progress__list { list-style: none; margin: 0; padding: 0; }
+  .slds-progress_vertical .slds-progress__item {
+    display: flex; align-items: flex-start; position: relative; padding: 0 0 1.25rem 0;
   }
-  .progress-item:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: 10px;
-    top: 32px;
-    width: 2px;
-    height: calc(100% - 4px);
+  .slds-progress_vertical .slds-progress__item:not(:last-child)::before {
+    content: ''; position: absolute;
+    left: 10px; top: 24px; bottom: 0; width: 2px;
     background: #dddbda;
   }
-  .progress-item.is-complete::after,
-  .progress-item.is-current::after { background: #2e844a; }
-
-  .progress-marker {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin-right: 0.75rem;
-    cursor: pointer;
-    margin-top: 2px;
+  .slds-progress_vertical .slds-progress__item.slds-is-complete::before { background: #2e844a; }
+  .slds-progress_vertical .slds-progress__item.slds-is-current::before  { background: #0176d3; }
+  .slds-progress__marker {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: none; background: #fff; border: 2px solid #c9c7c5;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-right: 0.75rem; padding: 0;
+    position: relative; z-index: 1;
   }
-  .progress-marker.complete { background: #2e844a; }
-  .progress-marker.active   { background: #0176d3; }
-  .progress-marker.inactive { background: #fff; border: 2px solid #c9c7c5; }
+  .slds-progress__marker:focus { outline: 2px solid #0176d3; outline-offset: 2px; }
+  .slds-is-complete .slds-progress__marker { background: #2e844a; border-color: #2e844a; }
+  .slds-is-current  .slds-progress__marker { background: #0176d3; border-color: #0176d3; }
+  .slds-is-incomplete .slds-progress__marker { background: #fff; border-color: #c9c7c5; }
+  .progress-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: block; }
+  .progress-check { color: #fff; font-size: 11px; font-weight: 900; }
+  .slds-progress__item_content { padding-top: 2px; }
+  .progress-step-label { font-size: 13px; font-weight: 400; }
+  .progress-step-label.active   { color: #0176d3; font-weight: 600; }
+  .progress-step-label.complete { color: #2e844a; }
+  .progress-step-label.inactive { color: #706e6b; }
 
-  .progress-marker svg { width: 12px; height: 12px; fill: #fff; }
-  .progress-label { font-size: 14px; line-height: 1.4; }
-  .progress-label.label-complete { color: #2e844a; }
-  .progress-label.label-active   { color: #0176d3; font-weight: 600; }
-  .progress-label.label-inactive { color: #706e6b; }
+  /* Main content */
+  .wizard-main { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem; }
 
-  /* ===== Main Content ===== */
-  .wizard-main { flex: 1; overflow-y: auto; padding: 1.5rem; }
+  /* Card */
+  .slds-card { margin-bottom: 0; }
 
-  .wizard-card {
-    background: #fff;
-    border: 1px solid #dddbda;
-    border-radius: 4px;
-    padding: 1.5rem;
-  }
+  /* Condition builder */
+  .condition-row { display: flex; align-items: flex-end; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  .condition-and-label { min-width: 36px; font-size: 12px; font-weight: 700; color: #706e6b; padding-bottom: 0.5rem; }
+  .condition-and-spacer { min-width: 36px; }
+  .condition-field-resource { flex: 2; min-width: 130px; }
+  .condition-field-operator { flex: 1.5; min-width: 110px; }
+  .condition-field-value    { flex: 2; min-width: 130px; }
 
-  /* ===== Form elements ===== */
-  .form-group { margin-bottom: 1rem; }
-  .form-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: #3e3e3c;
-    margin-bottom: 0.25rem;
+  .wizard-and-connector {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #444; color: #fff; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 3px; margin-bottom: 6px;
   }
-  .form-input, .form-select, .form-textarea {
-    width: 100%;
-    box-sizing: border-box;
-    border: 1px solid #dddbda;
-    border-radius: 4px;
-    padding: 0.5rem 0.75rem;
-    font-size: 14px;
-    color: #181818;
-    background: #fff;
-    transition: border-color 0.1s;
-    outline: none;
-  }
-  .form-input:focus, .form-select:focus, .form-textarea:focus {
-    border-color: #0176d3;
-    box-shadow: 0 0 0 3px rgba(1,118,211,0.15);
-  }
-  .form-textarea { resize: vertical; min-height: 80px; }
-
-  /* Toggle */
-  .toggle-wrap { display: flex; align-items: center; gap: 0.5rem; }
-  .toggle { position: relative; width: 40px; height: 22px; }
-  .toggle input { opacity: 0; width: 0; height: 0; }
-  .toggle-slider {
-    position: absolute; inset: 0;
-    background: #c9c7c5; border-radius: 22px; cursor: pointer;
-    transition: background 0.2s;
-  }
-  .toggle-slider::before {
-    content: ''; position: absolute;
-    width: 16px; height: 16px; border-radius: 50%;
-    background: #fff; left: 3px; top: 3px;
-    transition: transform 0.2s;
-  }
-  .toggle input:checked + .toggle-slider { background: #0176d3; }
-  .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
-
-  /* ===== Step 2 — Condition Builder ===== */
-  .expr-box {
-    background: #f3f3f3; border-radius: 4px; padding: 0.75rem;
-    font-size: 13px; color: #444; min-height: 48px;
-    border: 1px solid #e0e0e0; margin-bottom: 1rem;
+  .wizard-nested-box {
+    background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 4px;
+    padding: 0.75rem; margin-bottom: 0.5rem;
   }
 
-  .flag-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
-  .flag-row .form-select { max-width: 180px; }
-  .flag-row span { font-size: 14px; white-space: nowrap; }
-
-  .condition-group { margin-bottom: 0.75rem; }
-  .and-connector {
-    display: inline-block; background: #444; color: #fff;
-    font-size: 11px; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px;
+  /* Result expression box */
+  .wizard-expr-box {
+    background: #f3f3f3; border: 1px solid #e0e0e0; border-radius: 4px;
+    padding: 0.75rem; font-size: 13px; color: #3e3e3c; min-height: 48px;
+    font-family: monospace; white-space: pre-wrap; line-height: 1.5;
   }
-  .condition-row {
-    display: flex; align-items: flex-end; gap: 0.5rem;
-    flex-wrap: wrap; margin-bottom: 0.5rem;
-  }
-  .condition-row .and-label {
-    min-width: 36px; font-size: 12px; color: #706e6b;
-    padding-bottom: 0.5rem; font-weight: 600;
-  }
-  .condition-row .form-select { flex: 1; min-width: 120px; }
-  .condition-row .remove-btn {
-    background: none; border: 1px solid #dddbda; border-radius: 4px;
-    width: 32px; height: 32px; cursor: pointer; display: flex;
-    align-items: center; justify-content: center; color: #706e6b;
-    flex-shrink: 0; font-size: 16px;
-  }
-  .condition-row .remove-btn:hover { background: #fef1ee; border-color: #c23934; color: #c23934; }
-
-  .nested-group-box {
-    background: #f9f9f9; border: 1px solid #e0e0e0;
-    border-radius: 4px; padding: 0.75rem; margin-bottom: 0.5rem;
-  }
-  .add-buttons { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
-
-  /* ===== Step 3 Summary ===== */
-  .summary-box {
-    background: #f3f3f3; border-radius: 4px; padding: 0.75rem;
-    font-size: 14px; color: #444; min-height: 48px;
-    border: 1px solid #e0e0e0; margin-bottom: 1rem;
-  }
-  .mono-box {
-    background: #f3f3f3; border-radius: 4px; padding: 0.75rem;
-    font-family: monospace; font-size: 13px; color: #444; min-height: 48px;
-    border: 1px solid #e0e0e0; white-space: pre-wrap;
+  .wizard-summary-nl {
+    background: #f3f3f3; border: 1px solid #e0e0e0; border-radius: 4px;
+    padding: 0.75rem; font-size: 14px; color: #3e3e3c; min-height: 48px;
+    line-height: 1.5;
   }
 
-  /* ===== Agentforce Panel ===== */
-  .agentforce-panel {
-    width: 320px; min-width: 280px;
-    border-left: 1px solid #dddbda;
-    display: flex; flex-direction: column;
-    background: #fff; flex-shrink: 0;
+  /* Agentforce panel */
+  .wizard-af-panel {
+    width: 320px; min-width: 280px; flex-shrink: 0;
+    border-left: 1px solid #dddbda; display: flex; flex-direction: column; background: #fff;
   }
-  .af-header {
-    display: flex; align-items: center;
-    padding: 0.75rem; border-bottom: 1px solid #dddbda; gap: 0.5rem;
+  .wizard-af-header {
+    display: flex; align-items: center; padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid #dddbda; gap: 0.5rem;
   }
-  .af-title {
-    font-size: 14px; font-weight: 700; color: #0176d3;
-    background: none; border: none; cursor: pointer; padding: 0;
+  .wizard-af-title {
+    all: unset; font-size: 13px; font-weight: 700; color: #0176d3;
+    cursor: pointer; padding: 2px 4px; border-radius: 3px;
   }
-  .af-header-actions { margin-left: auto; display: flex; gap: 0.25rem; }
-  .af-icon-btn {
-    background: none; border: none; cursor: pointer;
-    color: #706e6b; padding: 4px; border-radius: 4px;
-    font-size: 16px; display: flex; align-items: center;
-  }
-  .af-icon-btn:hover { background: #f3f3f3; }
+  .wizard-af-title:focus-visible { outline: 2px solid #0176d3; outline-offset: 2px; }
+  .wizard-af-header-right { margin-left: auto; display: flex; }
 
-  .af-chat {
+  .wizard-af-chat {
     flex: 1; overflow-y: auto; padding: 0.75rem;
     display: flex; flex-direction: column; gap: 0.75rem;
   }
-  .agent-row { display: flex; align-items: flex-start; gap: 0.5rem; }
-  .agent-avatar {
-    width: 28px; height: 28px; border-radius: 50%;
-    background: #0176d3; display: flex; align-items: center;
-    justify-content: center; flex-shrink: 0;
-  }
-  .agent-avatar svg { width: 14px; height: 14px; fill: #fff; }
-  .agent-bubble {
-    background: #f3f3f3; border-radius: 4px; padding: 0.5rem 0.75rem;
-    font-size: 13px; flex: 1; line-height: 1.5;
-  }
-  .agent-bubble p { margin: 0 0 0.5rem; }
-  .agent-bubble p:last-child { margin-bottom: 0; }
 
-  .user-row { display: flex; align-items: flex-start; gap: 0.5rem; justify-content: flex-end; }
-  .user-bubble {
-    background: #e8f0fb; border-radius: 4px; padding: 0.5rem 0.75rem;
-    font-size: 13px; max-width: 85%;
-  }
-  .user-avatar {
-    width: 28px; height: 28px; border-radius: 50%;
-    background: #c9a96e; color: #fff; font-size: 11px; font-weight: 700;
+  .wizard-agent-row { display: flex; align-items: flex-start; gap: 0.5rem; }
+  .wizard-agent-avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: #0176d3;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
+  .wizard-agent-avatar svg { width: 14px; height: 14px; fill: #fff; }
+  .wizard-agent-bubble {
+    flex: 1; background: #f3f3f3; border-radius: 4px; padding: 0.5rem 0.75rem;
+    font-size: 13px; line-height: 1.5; color: #3e3e3c;
+  }
+  .wizard-agent-bubble p { margin: 0 0 0.35rem; }
+  .wizard-agent-bubble p:last-child { margin-bottom: 0; }
 
-  .radio-opt { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; font-size: 13px; cursor: pointer; }
-  .apply-cancel { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  .wizard-user-row { display: flex; align-items: flex-start; gap: 0.5rem; justify-content: flex-end; }
+  .wizard-user-bubble {
+    background: #e8f0fb; border-radius: 4px; padding: 0.5rem 0.75rem;
+    font-size: 13px; max-width: 85%; color: #3e3e3c; line-height: 1.5;
+  }
+  .wizard-user-avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: #c9a96e;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
 
-  .af-input-wrap {
-    border-top: 1px solid #dddbda; padding: 0.75rem;
+  .wizard-chat-input-area {
+    border-top: 1px solid #dddbda; padding: 0.625rem 0.75rem;
     display: flex; align-items: center; gap: 0.5rem;
   }
-  .af-input {
-    flex: 1; border: 1px solid #dddbda; border-radius: 4px;
-    padding: 0.5rem 0.75rem; font-size: 13px; outline: none;
-  }
-  .af-input:focus { border-color: #0176d3; box-shadow: 0 0 0 3px rgba(1,118,211,0.15); }
-  .af-send-btn {
-    background: none; border: none; cursor: pointer; color: #0176d3;
-    padding: 4px; border-radius: 4px;
-  }
-  .af-send-btn:hover { background: #e8f0fb; }
 
-  .agentforce-collapsed {
-    width: 40px; border-left: 1px solid #dddbda;
-    display: flex; align-items: center; justify-content: center;
-    background: #fff; cursor: pointer; border-top: none; border-bottom: none; border-right: none;
+  .wizard-af-collapsed {
+    all: unset; width: 40px; flex-shrink: 0;
+    border-left: 1px solid #dddbda; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; background: #fff;
   }
-  .collapsed-label {
+  .wizard-af-collapsed-label {
     writing-mode: vertical-rl; transform: rotate(180deg);
     font-size: 13px; color: #0176d3; font-weight: 700;
     padding: 0.75rem 0; user-select: none;
   }
 
-  /* ===== Footer ===== */
+  /* Footer */
   .wizard-footer {
-    background: #fff; border-top: 1px solid #dddbda;
-    padding: 0.75rem 1.5rem; display: flex;
-    justify-content: space-between; align-items: center;
-    flex-shrink: 0;
+    background: #fff; border-top: 1px solid #dddbda; flex-shrink: 0;
+    padding: 0.625rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
   }
-  .footer-right { display: flex; gap: 0.5rem; }
-
-  /* ===== Buttons ===== */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 4px; font-size: 14px; font-weight: 600;
-    padding: 0 1rem; height: 32px; cursor: pointer;
-    border: 1px solid transparent; transition: background 0.1s, border-color 0.1s;
-    white-space: nowrap;
-  }
-  .btn-neutral {
-    background: #fff; border-color: #dddbda; color: #0176d3;
-  }
-  .btn-neutral:hover { background: #f3f3f3; }
-  .btn-brand   { background: #0176d3; color: #fff; }
-  .btn-brand:hover { background: #014486; }
-  .btn-sm { height: 26px; font-size: 12px; padding: 0 0.75rem; }
-
-  /* ===== Combobox wrapper ===== */
-  .combobox-wrap { position: relative; display: inline-block; width: 100%; }
-  .combobox-wrap::after {
-    content: '▾'; position: absolute; right: 10px; top: 50%;
-    transform: translateY(-50%); pointer-events: none; font-size: 12px; color: #706e6b;
-  }
-  .form-select { appearance: none; -webkit-appearance: none; padding-right: 1.75rem; }
+  .wizard-footer-right { display: flex; gap: 0.5rem; }
 </style>
 </head>
 <body>
-<div class="wizard-shell" id="app">
+<div class="slds-wcag" id="app">
 
   <!-- Page Header -->
-  <div class="wizard-page-header">
-    <h1 class="slds-text-heading_large" style="margin:0">Add new Rule</h1>
+  <div class="slds-page-header slds-p-horizontal_large slds-p-vertical_small">
+    <div class="slds-page-header__row">
+      <div class="slds-page-header__col-title">
+        <div class="slds-media slds-no-space slds-grow">
+          <div class="slds-media__figure">
+            <span class="slds-icon_container slds-icon-standard-custom" title="CMDB Rule">
+              <svg class="slds-icon slds-page-header__icon" aria-hidden="true" viewBox="0 0 100 100" style="width:2rem;height:2rem;fill:#0176d3">
+                <path d="M78.8 19.1H21.2C15 19.1 10 24 10 30.2v39.6c0 6.2 5 11.2 11.2 11.2h57.6c6.2 0 11.2-5 11.2-11.2V30.2c0-6.2-5-11.1-11.2-11.1zM35 68.3H22.7V55.9H35v12.4zm0-19.6H22.7V36.3H35v12.4zm19.6 19.6H42.3V55.9h12.4v12.4zm0-19.6H42.3V36.3h12.4v12.4zm19.7 19.6H62V55.9h12.4v12.4zm0-19.6H62V36.3h12.4v12.4z"/>
+              </svg>
+            </span>
+          </div>
+          <div class="slds-media__body">
+            <div class="slds-page-header__name">
+              <div class="slds-page-header__name-title">
+                <h1 class="slds-page-header__title slds-truncate" title="Add new Rule">Add new Rule</h1>
+              </div>
+            </div>
+            <p class="slds-page-header__name-meta">CMDB Rules</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Body -->
@@ -325,477 +201,569 @@
     <div class="wizard-left-panel">
       <div>
         <!-- Illustration -->
-        <div class="wizard-illustration-box">
-          <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
-            <rect x="10" y="50" width="100" height="40" rx="4" fill="#c0d9f5"/>
-            <rect x="20" y="30" width="60" height="45" rx="4" fill="#fff" stroke="#c0d9f5"/>
-            <rect x="28" y="38" width="44" height="4" rx="2" fill="#0176d3"/>
-            <rect x="28" y="46" width="30" height="3" rx="1.5" fill="#c9c7c5"/>
-            <rect x="28" y="53" width="36" height="3" rx="1.5" fill="#c9c7c5"/>
-            <circle cx="90" cy="42" r="14" fill="#f3f3f3" stroke="#e0e0e0"/>
-            <circle cx="90" cy="38" r="5" fill="#0176d3"/>
-            <path d="M80 56 Q90 46 100 56" fill="#0176d3"/>
-            <!-- plant -->
-            <rect x="85" y="72" width="4" height="14" fill="#2e844a"/>
-            <ellipse cx="87" cy="72" rx="6" ry="8" fill="#2e844a"/>
-            <ellipse cx="82" cy="76" rx="4" ry="6" fill="#2e844a" transform="rotate(-20 82 76)"/>
-            <ellipse cx="92" cy="76" rx="4" ry="6" fill="#2e844a" transform="rotate(20 92 76)"/>
-            <rect x="83" y="84" width="8" height="6" rx="2" fill="#c9a96e"/>
+        <div class="wizard-illustration">
+          <svg viewBox="0 0 130 110" xmlns="http://www.w3.org/2000/svg">
+            <rect x="5" y="55" width="120" height="45" rx="5" fill="#bed7f5"/>
+            <rect x="15" y="28" width="75" height="60" rx="5" fill="#fff" stroke="#bed7f5" stroke-width="1.5"/>
+            <rect x="25" y="40" width="55" height="5" rx="2.5" fill="#0176d3"/>
+            <rect x="25" y="50" width="38" height="3.5" rx="1.75" fill="#c9c7c5"/>
+            <rect x="25" y="58" width="45" height="3.5" rx="1.75" fill="#c9c7c5"/>
+            <rect x="25" y="66" width="30" height="3.5" rx="1.75" fill="#e0e0e0"/>
+            <circle cx="100" cy="45" r="20" fill="#f3f3f3" stroke="#e8f0fb" stroke-width="2"/>
+            <circle cx="100" cy="40" r="7" fill="#0176d3"/>
+            <path d="M86 64 Q100 52 114 64" fill="#0176d3"/>
+            <rect x="88" y="80" width="5" height="18" rx="2" fill="#2e844a"/>
+            <ellipse cx="90.5" cy="79" rx="8" ry="10" fill="#2e844a"/>
+            <ellipse cx="84" cy="85" rx="5" ry="7" fill="#2e844a" transform="rotate(-25 84 85)"/>
+            <ellipse cx="97" cy="85" rx="5" ry="7" fill="#2e844a" transform="rotate(25 97 85)"/>
+            <rect x="85" y="96" width="11" height="8" rx="3" fill="#c9a96e"/>
           </svg>
         </div>
 
-        <!-- Progress Steps -->
-        <ol class="progress-list" id="progressList"></ol>
+        <!-- Progress Indicator (SLDS vertical blueprint) -->
+        <nav class="slds-progress slds-progress_vertical" aria-label="Rule creation progress">
+          <ol class="slds-progress__list" id="progressList"></ol>
+        </nav>
       </div>
-      <p style="font-size:12px;color:#706e6b;margin-top:1.5rem;line-height:1.5">
+      <p class="slds-text-body_small slds-text-color_weak" style="margin-top:1.5rem;line-height:1.5">
         Rules define ways to make sure your database is compliant, correct and complete.
-        <a href="#" style="color:#0176d3">Learn more</a>
+        <a href="#" class="slds-text-color_brand">Learn more</a>
       </p>
     </div>
 
-    <!-- Main content -->
-    <div class="wizard-main" id="mainContent"></div>
+    <!-- Main content area -->
+    <main class="wizard-main" id="mainContent" aria-live="polite"></main>
 
-    <!-- Agentforce panel placeholder -->
-    <div id="agentforceContainer"></div>
+    <!-- Agentforce -->
+    <div id="afContainer"></div>
 
   </div>
 
   <!-- Footer -->
-  <div class="wizard-footer">
+  <footer class="wizard-footer" role="navigation" aria-label="Wizard navigation">
     <div id="footerLeft"></div>
-    <div class="footer-right" id="footerRight"></div>
-  </div>
+    <div class="wizard-footer-right" id="footerRight"></div>
+  </footer>
+
 </div>
 
 <script>
-// ─── State ───────────────────────────────────────────────────────
-const FLAG_OPTIONS = [
-  { label: 'Select Flag', value: '' },
-  { label: 'Non Compliant', value: 'non_compliant' },
-  { label: 'Incomplete', value: 'incomplete' },
-  { label: 'Stale (incorrect)', value: 'stale' }
+// ─── Data ──────────────────────────────────────────────────────────
+const FLAG_OPTS = [
+  {label:'Select Flag',value:''},
+  {label:'Non Compliant',value:'non_compliant'},
+  {label:'Incomplete',value:'incomplete'},
+  {label:'Stale (incorrect)',value:'stale'}
 ];
-const ACTION_WHEN_OPTIONS = [
-  { label: 'All of conditions are met (AND)', value: 'AND' },
-  { label: 'Any of conditions are met (OR)', value: 'OR' }
+const ACTION_OPTS = [
+  {label:'All of conditions are met (AND)',value:'AND'},
+  {label:'Any of conditions are met (OR)',value:'OR'}
 ];
-const RESOURCE_OPTIONS = [
-  { label: 'Select', value: '' },
-  { label: 'CI Type', value: 'CI Type' },
-  { label: 'Status', value: 'Status' },
-  { label: 'Component', value: 'Component' },
-  { label: 'Last scan', value: 'Last scan' }
+const RESOURCE_OPTS = [
+  {label:'Select',value:''},
+  {label:'CI Type',value:'CI Type'},
+  {label:'Status',value:'Status'},
+  {label:'Component',value:'Component'},
+  {label:'Last scan',value:'Last scan'}
 ];
-const OPERATOR_OPTIONS = [
-  { label: 'Select', value: '' },
-  { label: 'Equals', value: 'Equals' },
-  { label: 'Not Equals', value: 'Not Equals' },
-  { label: 'Greater Than', value: 'greater_than' },
-  { label: 'Less Than', value: 'less_than' }
+const OPERATOR_OPTS = [
+  {label:'Select',value:''},
+  {label:'Equals',value:'Equals'},
+  {label:'Not Equals',value:'Not Equals'},
+  {label:'Greater Than',value:'greater_than'},
+  {label:'Less Than',value:'less_than'}
 ];
-const VALUE_OPTIONS = [
-  { label: 'Select value', value: '' },
-  { label: 'Laptop', value: 'Laptop' },
-  { label: 'In Use', value: 'In Use' },
-  { label: 'Anti virus', value: 'Anti virus' },
-  { label: '1 week', value: '1 week' }
+const VALUE_OPTS = [
+  {label:'Select value',value:''},
+  {label:'Laptop',value:'Laptop'},
+  {label:'In Use',value:'In Use'},
+  {label:'Anti virus',value:'Anti virus'},
+  {label:'1 week',value:'1 week'}
 ];
 
-let _cid = 1, _gid = 1, _mid = 10;
-const newCondition = (showAnd = false) => ({ id: `c${_cid++}`, resource: '', operator: '', value: '', showAnd });
-const newGroup = (isNested = false, showConnector = false) => ({
-  id: `g${_gid++}`, isNested, actionWhen: 'AND',
-  conditions: [newCondition()], showConnector
+let _c=1,_g=1,_m=10;
+const newCond = (showAnd=false) => ({id:`c${_c++}`,resource:'',operator:'',value:'',showAnd});
+const newGroup = (isNested=false,showConnector=false) => ({
+  id:`g${_g++}`,isNested,actionWhen:'AND',
+  conditions:[newCond()],showConnector
 });
 
-const state = {
-  step: 1,
-  ruleName: '',
-  ruleDescription: '',
-  ruleEnabled: true,
-  selectedFlag: '',
-  actionWhen: 'AND',
-  conditionGroups: [newGroup(false, false)],
-  showAgentforce: true,
-  agentInput: '',
-  messages: [
-    {
-      id: 'agent-init', isAgent: true,
-      text: "Hi! Tell me how you'd like to filter your data and I'll set up the conditions for you. You have 3 options -",
-      options: [
-        { label: 'Non Compliant', value: 'non_compliant', checked: true },
-        { label: 'Incomplete',    value: 'incomplete',    checked: false },
-        { label: 'Stale',         value: 'stale',         checked: false }
-      ],
-      showApplyCancel: false
-    }
-  ]
+const S = {
+  step:1,
+  ruleName:'',ruleDesc:'',ruleEnabled:true,
+  flag:'',actionWhen:'AND',
+  groups:[newGroup()],
+  showAF:true,
+  afInput:'',
+  msgs:[{
+    id:'init',isAgent:true,
+    text:"Hi! Tell me how you'd like to filter your data and I'll set up the conditions for you. You have 3 options —",
+    opts:[
+      {label:'Non Compliant',value:'non_compliant',checked:true},
+      {label:'Incomplete',value:'incomplete',checked:false},
+      {label:'Stale',value:'stale',checked:false}
+    ],showAC:false
+  }]
 };
 
-// ─── Computed ────────────────────────────────────────────────────
-function resultingExpression() {
-  if (!state.selectedFlag) return 'The resulting expression will appear here. You can use Agentforce as well to type in your condition';
-  const flagLabel = (FLAG_OPTIONS.find(f => f.value === state.selectedFlag) || {}).label || '';
-  const parts = [];
-  state.conditionGroups.forEach(g => {
-    if (g.isNested) {
-      const nested = g.conditions
-        .filter(c => c.resource && c.operator && c.value)
-        .map(c => `${c.resource} ${c.operator} '${c.value}'`)
-        .join(` ${g.actionWhen} `);
-      if (nested) parts.push(`(( ${nested} ))`);
+// ─── Computed ──────────────────────────────────────────────────────
+function expression() {
+  if (!S.flag) return 'The resulting expression will appear here. You can use Agentforce to type in your condition.';
+  const fLabel = (FLAG_OPTS.find(f=>f.value===S.flag)||{}).label||'';
+  const parts=[];
+  S.groups.forEach(g=>{
+    if (g.isNested){
+      const nested=g.conditions.filter(c=>c.resource&&c.operator&&c.value)
+        .map(c=>`${c.resource} ${c.operator} '${c.value}'`).join(` ${g.actionWhen} `);
+      if(nested) parts.push(`(( ${nested} ))`);
     } else {
-      g.conditions.filter(c => c.resource && c.operator && c.value)
-        .forEach(c => parts.push(`${c.resource} == '${c.value}'`));
+      g.conditions.filter(c=>c.resource&&c.operator&&c.value)
+        .forEach(c=>parts.push(`${c.resource} == '${c.value}'`));
     }
   });
-  const expr = parts.join(` ${state.actionWhen} `);
-  return `Mark a CI as ${flagLabel}${expr ? ` when ${expr}` : ''}`;
+  const expr=parts.join(` ${S.actionWhen} `);
+  return `Mark a CI as ${fLabel}${expr?` when ${expr}`:''}`;
 }
 
-function naturalLanguageSummary() {
-  const conds = [];
-  state.conditionGroups.forEach(g =>
-    g.conditions.filter(c => c.resource && c.value)
-      .forEach(c => conds.push(`${c.resource} is "${c.value}"`))
-  );
-  if (!conds.length) return '(No conditions defined yet)';
-  const flag = (FLAG_OPTIONS.find(f => f.value === state.selectedFlag) || {}).label || '(flag not set)';
-  return `If a ${conds.join(' but ')} mark the CI as ${flag}`;
+function summary() {
+  const cs=[];
+  S.groups.forEach(g=>g.conditions.filter(c=>c.resource&&c.value)
+    .forEach(c=>cs.push(`${c.resource} is "${c.value}"`)));
+  if(!cs.length) return '(No conditions defined yet)';
+  const f=(FLAG_OPTS.find(x=>x.value===S.flag)||{}).label||'(flag not set)';
+  return `If a ${cs.join(' but ')} mark the CI as ${f}`;
 }
 
-// ─── Render helpers ──────────────────────────────────────────────
-function select(opts, value, cls = '') {
-  return `<div class="combobox-wrap${cls ? ' '+cls : ''}">
-    <select class="form-select">${opts.map(o =>
-      `<option value="${o.value}"${o.value === value ? ' selected' : ''}>${o.label}</option>`
-    ).join('')}</select></div>`;
+// ─── Helpers ───────────────────────────────────────────────────────
+function h(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function selectField(opts, val, id, onchange, cls=''){
+  return `<div class="slds-form-element ${cls}">
+    <label class="slds-form-element__label slds-assistive-text" for="${id}">${id}</label>
+    <div class="slds-form-element__control">
+      <div class="slds-select_container">
+        <select class="slds-select" id="${id}" onchange="${onchange}">
+          ${opts.map(o=>`<option value="${h(o.value)}"${o.value===val?' selected':''}>${h(o.label)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  </div>`;
 }
 
-function renderProgress() {
-  const steps = [
-    { id: 1, label: 'Define Your Rule' },
-    { id: 2, label: 'Define Criteria' },
-    { id: 3, label: 'Summary' }
-  ];
-  document.getElementById('progressList').innerHTML = steps.map(s => {
-    const done    = s.id < state.step;
-    const current = s.id === state.step;
-    const cls = done ? 'is-complete' : current ? 'is-current' : '';
-    const markerCls = done ? 'complete' : current ? 'active' : 'inactive';
-    const labelCls  = done ? 'label-complete' : current ? 'label-active' : 'label-inactive';
-    const icon = done
-      ? `<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`
-      : current
-      ? `<span style="width:8px;height:8px;border-radius:50%;background:#fff;display:block"></span>`
+function formInput(label, id, val, placeholder, onchange){
+  return `<div class="slds-form-element slds-m-bottom_medium">
+    <label class="slds-form-element__label" for="${id}">
+      <abbr class="slds-required" title="required">*</abbr>${h(label)}
+    </label>
+    <div class="slds-form-element__control">
+      <input type="text" id="${id}" class="slds-input"
+             value="${h(val)}" placeholder="${h(placeholder)}" ${onchange}/>
+    </div>
+  </div>`;
+}
+
+function formTextarea(label, id, val, placeholder, onchange){
+  return `<div class="slds-form-element slds-m-bottom_medium">
+    <label class="slds-form-element__label" for="${id}">${h(label)}</label>
+    <div class="slds-form-element__control">
+      <textarea id="${id}" class="slds-textarea" rows="4"
+                placeholder="${h(placeholder)}" ${onchange}>${h(val)}</textarea>
+    </div>
+  </div>`;
+}
+
+function comboboxField(label, id, opts, val, onchange, wrapClass=''){
+  return `<div class="slds-form-element ${wrapClass}">
+    <label class="slds-form-element__label" for="${id}">${h(label)}</label>
+    <div class="slds-form-element__control">
+      <div class="slds-select_container">
+        <select class="slds-select" id="${id}" onchange="${onchange}">
+          ${opts.map(o=>`<option value="${h(o.value)}"${o.value===val?' selected':''}>${h(o.label)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── Progress ─────────────────────────────────────────────────────
+function renderProgress(){
+  const steps=[{id:1,label:'Define Your Rule'},{id:2,label:'Define Criteria'},{id:3,label:'Summary'}];
+  document.getElementById('progressList').innerHTML = steps.map(s=>{
+    const done = s.id < S.step, cur = s.id === S.step;
+    const itemCls = done?'slds-is-complete':cur?'slds-is-current':'slds-is-incomplete';
+    const lblCls  = done?'complete':cur?'active':'inactive';
+    const markerInner = done
+      ? `<span class="progress-check" aria-hidden="true">✓</span>`
+      : cur
+      ? `<span class="progress-dot"></span>`
       : '';
-    return `<li class="progress-item ${cls}" data-step="${s.id}" onclick="goStep(${s.id})">
-      <button class="progress-marker ${markerCls}" aria-label="${s.label}">${icon}</button>
-      <span class="progress-label ${labelCls}">${s.label}</span>
+    return `<li class="slds-progress__item ${itemCls}">
+      <button type="button" class="slds-progress__marker slds-button slds-button_reset"
+              onclick="gotoStep(${s.id})" aria-label="${h(s.label)}${done?', completed':cur?', current':''}"
+              ${cur?'aria-current="step"':''}>
+        ${markerInner}
+      </button>
+      <div class="slds-progress__item_content">
+        <span class="progress-step-label ${lblCls}">${h(s.label)}</span>
+      </div>
     </li>`;
   }).join('');
 }
 
-function renderStep1() {
-  return `<div class="wizard-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
-      <h2 class="slds-text-heading_medium">Step 1 : Define Rule</h2>
-      <div class="toggle-wrap">
-        <span style="font-size:14px">Enabled</span>
-        <label class="toggle">
-          <input type="checkbox" id="toggleEnabled"${state.ruleEnabled ? ' checked' : ''} onchange="setEnabled(this.checked)"/>
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
+// ─── Step 1 ───────────────────────────────────────────────────────
+function renderStep1(){
+  return `<article class="slds-card">
+    <div class="slds-card__header slds-grid">
+      <header class="slds-media slds-media_center slds-has-flexi-truncate">
+        <div class="slds-media__body">
+          <h2 class="slds-card__header-title">
+            <span class="slds-text-heading_small">Step 1 : Define Rule</span>
+          </h2>
+        </div>
+        <div class="slds-no-flex slds-grid slds-grid_vertical-align-center" style="gap:0.5rem">
+          <span class="slds-text-body_regular">Enabled</span>
+          <label class="slds-checkbox_toggle slds-grid">
+            <input type="checkbox" id="ruleEnabled" ${S.ruleEnabled?'checked':''} onchange="S.ruleEnabled=this.checked"/>
+            <span id="checkbox-toggle-label" class="slds-assistive-text">Rule enabled</span>
+            <span aria-live="assertive" class="slds-assistive-text">${S.ruleEnabled?'Enabled':'Disabled'}</span>
+            <span class="slds-checkbox_faux_container" aria-hidden="true">
+              <span class="slds-checkbox_faux"></span>
+              <span class="slds-checkbox_on">Enabled</span>
+              <span class="slds-checkbox_off">Disabled</span>
+            </span>
+          </label>
+        </div>
+      </header>
     </div>
-    <div class="form-group">
-      <label class="form-label" for="ruleName">Rule name</label>
-      <input class="form-input" id="ruleName" type="text" value="${esc(state.ruleName)}"
-             placeholder="Compliance Example 1" oninput="state.ruleName=this.value"/>
+    <div class="slds-card__body slds-card__body_inner">
+      ${formInput('Rule name','ruleName',S.ruleName,'Compliance Example 1','oninput="S.ruleName=this.value"')}
+      ${formTextarea('Description','ruleDesc',S.ruleDesc,'Lorem ipsum describing the rule...','oninput="S.ruleDesc=this.value"')}
     </div>
-    <div class="form-group">
-      <label class="form-label" for="ruleDesc">Description</label>
-      <textarea class="form-textarea" id="ruleDesc" placeholder="Lorem ipsum"
-                oninput="state.ruleDescription=this.value" maxlength="500">${esc(state.ruleDescription)}</textarea>
-    </div>
+  </article>`;
+}
+
+// ─── Step 2 ───────────────────────────────────────────────────────
+function renderCondRow(g, c){
+  return `<div class="condition-row slds-m-bottom_x-small" data-gid="${g.id}" data-cid="${c.id}">
+    ${c.showAnd
+      ? `<span class="condition-and-label">AND</span>`
+      : `<span class="condition-and-spacer"></span>`}
+    ${selectField(RESOURCE_OPTS, c.resource, `res-${c.id}`, `condChange('${g.id}','${c.id}','resource',this.value)`, 'condition-field-resource')}
+    ${selectField(OPERATOR_OPTS, c.operator, `op-${c.id}`,  `condChange('${g.id}','${c.id}','operator',this.value)`, 'condition-field-operator')}
+    ${selectField(VALUE_OPTS,    c.value,    `val-${c.id}`, `condChange('${g.id}','${c.id}','value',this.value)`,    'condition-field-value')}
+    <button type="button" class="slds-button slds-button_icon slds-button_icon-border-filled"
+            title="Remove condition" onclick="removeCond('${g.id}','${c.id}')"
+            style="margin-bottom:4px;flex-shrink:0">
+      <svg class="slds-button__icon" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+      </svg>
+      <span class="slds-assistive-text">Remove condition</span>
+    </button>
   </div>`;
 }
 
-function renderConditionRow(g, c) {
-  return `<div class="condition-row" data-gid="${g.id}" data-cid="${c.id}">
-    <span class="and-label">${c.showAnd ? 'AND' : ''}</span>
-    ${select(RESOURCE_OPTIONS, c.resource, 'res-sel')}
-    ${select(OPERATOR_OPTIONS, c.operator, 'op-sel')}
-    ${select(VALUE_OPTIONS, c.value, 'val-sel')}
-    <button class="remove-btn" title="Remove condition" onclick="removeCondition('${g.id}','${c.id}')">✕</button>
-  </div>`;
-}
-
-function renderStep2() {
-  const groups = state.conditionGroups.map(g => {
+function renderStep2(){
+  const groupsHtml = S.groups.map(g=>{
     const connector = g.showConnector
-      ? `<div style="margin-bottom:6px"><span class="and-connector">AND</span></div>` : '';
-    const inner = g.conditions.map(c => renderConditionRow(g, c)).join('');
-    const addBtn = g.isNested
-      ? `<button class="btn btn-neutral btn-sm" style="margin-top:6px" onclick="addConditionToGroup('${g.id}')">+ Add Condition</button>` : '';
-    const wrap = g.isNested
-      ? `<div class="nested-group-box">
-          <div class="form-group" style="margin-bottom:0.5rem">
-            <label class="form-label" style="font-size:12px">Take Action When...</label>
-            ${select(ACTION_WHEN_OPTIONS, g.actionWhen).replace('<select', `<select onchange="setGroupAction('${g.id}',this.value)"`)}
-          </div>
-          ${inner}${addBtn}</div>`
-      : `${inner}`;
-    return `<div class="condition-group">${connector}${wrap}</div>`;
+      ? `<div class="slds-m-bottom_x-small"><span class="wizard-and-connector">AND</span></div>`:'';
+    const rows = g.conditions.map(c=>renderCondRow(g,c)).join('');
+    if (g.isNested){
+      return `<div>${connector}
+        <div class="wizard-nested-box slds-m-bottom_small">
+          ${comboboxField('Take Action When...', `ga-${g.id}`, ACTION_OPTS, g.actionWhen,
+              `setGroupAction('${g.id}',this.value)`, 'slds-m-bottom_x-small')}
+          ${rows}
+          <button type="button" class="slds-button slds-button_neutral slds-button_small slds-m-top_x-small"
+                  onclick="addCondToGroup('${g.id}')">+ Add Condition</button>
+        </div>
+      </div>`;
+    }
+    return `<div>${connector}${rows}</div>`;
   }).join('');
 
-  return `<div class="wizard-card">
-    <h2 class="slds-text-heading_medium" style="margin-bottom:1rem">Step 2 : Define Criteria</h2>
-
-    <p class="form-label">Resulting Expression</p>
-    <div class="expr-box" id="exprBox">${esc(resultingExpression())}</div>
-
-    <div class="flag-row">
-      <span>Mark a CI as</span>
-      ${select(FLAG_OPTIONS, state.selectedFlag).replace('<select', '<select onchange="setFlag(this.value)"')}
-      <span>when</span>
+  return `<article class="slds-card">
+    <div class="slds-card__header">
+      <h2 class="slds-card__header-title">
+        <span class="slds-text-heading_small">Step 2 : Define Criteria</span>
+      </h2>
     </div>
+    <div class="slds-card__body slds-card__body_inner">
 
-    <div class="form-group">
-      <label class="form-label">Take Action When</label>
-      ${select(ACTION_WHEN_OPTIONS, state.actionWhen).replace('<select', '<select onchange="setActionWhen(this.value)"')}
+      <div class="slds-m-bottom_medium">
+        <p class="slds-form-element__label slds-m-bottom_xx-small" id="expr-lbl">Resulting Expression</p>
+        <div class="wizard-expr-box" id="exprBox" role="status" aria-live="polite" aria-labelledby="expr-lbl">${h(expression())}</div>
+      </div>
+
+      <div class="slds-grid slds-grid_vertical-align-end slds-m-bottom_medium" style="gap:0.5rem;flex-wrap:wrap;align-items:center">
+        <span class="slds-text-body_regular" style="white-space:nowrap">Mark a CI as</span>
+        <div class="slds-form-element" style="min-width:160px">
+          <label class="slds-form-element__label slds-assistive-text" for="flagSel">Flag</label>
+          <div class="slds-form-element__control">
+            <div class="slds-select_container">
+              <select class="slds-select" id="flagSel" onchange="setFlag(this.value)">
+                ${FLAG_OPTS.map(o=>`<option value="${h(o.value)}"${o.value===S.flag?' selected':''}>${h(o.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+        <span class="slds-text-body_regular" style="white-space:nowrap">when</span>
+      </div>
+
+      ${comboboxField('Take Action When','actionWhen',ACTION_OPTS,S.actionWhen,'setActionWhen(this.value)','slds-m-bottom_medium')}
+
+      <div id="condGroups">${groupsHtml}</div>
+
+      <div class="slds-grid slds-m-top_small" style="gap:0.5rem">
+        <button type="button" class="slds-button slds-button_neutral" onclick="addCondToRoot()">+ Add Condition</button>
+        <button type="button" class="slds-button slds-button_neutral" onclick="addGroup()">+ Add Group</button>
+      </div>
     </div>
-
-    ${groups}
-
-    <div class="add-buttons">
-      <button class="btn btn-neutral" onclick="addConditionToRoot()">+ Add Condition</button>
-      <button class="btn btn-neutral" onclick="addGroup()">+ Add Group</button>
-    </div>
-  </div>`;
+  </article>`;
 }
 
-function renderStep3() {
-  return `<div class="wizard-card">
-    <h2 class="slds-text-heading_medium" style="margin-bottom:1rem">Step 3 : Summary</h2>
-    <p class="form-label">Your conditions</p>
-    <div class="summary-box">${esc(naturalLanguageSummary())}</div>
-    <p class="form-label">Resulting Expression</p>
-    <div class="mono-box">${esc(resultingExpression())}</div>
-    <div style="margin-top:1rem;padding:1rem;background:#f0fff4;border:1px solid #2e844a;border-radius:4px;font-size:14px;color:#2e844a">
-      ✓ Your rule is ready to save.
+// ─── Step 3 ───────────────────────────────────────────────────────
+function renderStep3(){
+  return `<article class="slds-card">
+    <div class="slds-card__header">
+      <h2 class="slds-card__header-title">
+        <span class="slds-text-heading_small">Step 3 : Summary</span>
+      </h2>
     </div>
-  </div>`;
+    <div class="slds-card__body slds-card__body_inner">
+
+      <div class="slds-m-bottom_large">
+        <p class="slds-form-element__label slds-m-bottom_xx-small">Your conditions</p>
+        <div class="wizard-summary-nl">${h(summary())}</div>
+      </div>
+
+      <div class="slds-m-bottom_large">
+        <p class="slds-form-element__label slds-m-bottom_xx-small">Resulting Expression</p>
+        <div class="wizard-expr-box">${h(expression())}</div>
+      </div>
+
+      <div class="slds-box slds-theme_success slds-m-top_medium slds-grid slds-grid_vertical-align-center" style="gap:0.5rem">
+        <svg aria-hidden="true" style="width:20px;height:20px;fill:#2e844a;flex-shrink:0" viewBox="0 0 24 24">
+          <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+        </svg>
+        <span class="slds-text-body_regular" style="color:#2e844a;font-weight:600">Your rule is ready to save.</span>
+      </div>
+
+      <div class="slds-box slds-m-top_medium" style="background:#f3f3f3">
+        <p class="slds-text-heading_x-small slds-m-bottom_x-small">Rule details</p>
+        <p class="slds-text-body_small"><strong>Name:</strong> ${h(S.ruleName||'(not set)')}</p>
+        <p class="slds-text-body_small slds-m-top_xx-small"><strong>Description:</strong> ${h(S.ruleDesc||'(not set)')}</p>
+        <p class="slds-text-body_small slds-m-top_xx-small"><strong>Enabled:</strong> ${S.ruleEnabled?'Yes':'No'}</p>
+      </div>
+    </div>
+  </article>`;
 }
 
-function renderAgentforce() {
-  const c = document.getElementById('agentforceContainer');
-  if (!state.showAgentforce) {
-    c.innerHTML = `<button class="agentforce-collapsed" onclick="toggleAf()" aria-label="Open Agentforce panel">
-      <span class="collapsed-label">◀ Agentforce</span>
+// ─── Agentforce ───────────────────────────────────────────────────
+function renderAF(){
+  const c=document.getElementById('afContainer');
+  if (!S.showAF){
+    c.innerHTML=`<button type="button" class="wizard-af-collapsed slds-button" onclick="toggleAF()" aria-label="Open Agentforce panel">
+      <span class="wizard-af-collapsed-label" aria-hidden="true">◀ Agentforce</span>
     </button>`;
     return;
   }
 
-  const msgs = state.messages.map(m => {
-    if (m.isAgent) {
-      const opts = m.options ? `<fieldset style="border:none;padding:0;margin:0.25rem 0 0">
-        <legend class="slds-assistive-text">Select flag</legend>
-        ${m.options.map(o => `<label class="radio-opt">
-          <input type="radio" name="af-opt-${m.id}" value="${o.value}"${o.checked ? ' checked' : ''}
-                 onchange="selectAgentOpt('${m.id}','${o.value}')"/> ${o.label}
-        </label>`).join('')}
-      </fieldset>` : '';
-      const applyCancel = m.showApplyCancel ? `<div class="apply-cancel">
-        <button class="btn btn-neutral btn-sm" onclick="agentApply('${m.id}')">Apply</button>
-        <button class="btn btn-neutral btn-sm" onclick="agentCancel('${m.id}')">Cancel</button>
-      </div>` : '';
-      return `<div class="agent-row">
-        <div class="agent-avatar">
-          <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+  const msgs = S.msgs.map(m=>{
+    if (m.isAgent){
+      const opts = m.opts ? `<fieldset style="border:none;padding:0;margin:0.5rem 0 0">
+        <legend class="slds-assistive-text">Select flag type</legend>
+        ${m.opts.map(o=>`
+          <div class="slds-form-element slds-m-top_xx-small">
+            <div class="slds-form-element__control">
+              <span class="slds-radio">
+                <input type="radio" name="af-${m.id}" id="opt-${m.id}-${o.value}" value="${h(o.value)}"
+                       ${o.checked?'checked':''} onchange="afOptSelect('${m.id}','${o.value}')"/>
+                <label class="slds-radio__label" for="opt-${m.id}-${o.value}">
+                  <span class="slds-radio_faux"></span>
+                  <span class="slds-form-element__label">${h(o.label)}</span>
+                </label>
+              </span>
+            </div>
+          </div>`).join('')}
+      </fieldset>`:'';
+      const ac = m.showAC ? `<div class="slds-grid slds-m-top_x-small" style="gap:0.5rem">
+        <button type="button" class="slds-button slds-button_neutral slds-button_small" onclick="afApply('${m.id}')">Apply</button>
+        <button type="button" class="slds-button slds-button_neutral slds-button_small" onclick="afCancel('${m.id}')">Cancel</button>
+      </div>`:'';
+      return `<div class="wizard-agent-row">
+        <div class="wizard-agent-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2C9.24 2 7 4.24 7 7s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
         </div>
-        <div class="agent-bubble"><p>${esc(m.text)}</p>${opts}${applyCancel}</div>
+        <div class="wizard-agent-bubble"><p>${h(m.text)}</p>${opts}${ac}</div>
       </div>`;
     } else {
-      return `<div class="user-row">
-        <div class="user-bubble"><p style="margin:0">${esc(m.text)}</p></div>
-        <div class="user-avatar">U</div>
+      return `<div class="wizard-user-row">
+        <div class="wizard-user-bubble"><p style="margin:0">${h(m.text)}</p></div>
+        <div class="wizard-user-avatar">U</div>
       </div>`;
     }
   }).join('');
 
-  c.innerHTML = `<aside class="agentforce-panel" aria-label="Agentforce assistant">
-    <div class="af-header">
-      <button class="af-title" onclick="toggleAf()">Agentforce ▾</button>
-      <div class="af-header-actions">
-        <button class="af-icon-btn" title="Info">ℹ</button>
-        <button class="af-icon-btn" title="More">⋯</button>
-        <button class="af-icon-btn" title="Pin">📌</button>
-        <button class="af-icon-btn" title="Close" onclick="toggleAf()">✕</button>
+  c.innerHTML=`<aside class="wizard-af-panel" aria-label="Agentforce assistant">
+    <div class="wizard-af-header">
+      <button type="button" class="wizard-af-title" onclick="toggleAF()">Agentforce ▾</button>
+      <div class="wizard-af-header-right">
+        <button type="button" class="slds-button slds-button_icon slds-button_icon-bare" title="Info">
+          <svg class="slds-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+          <span class="slds-assistive-text">Info</span>
+        </button>
+        <button type="button" class="slds-button slds-button_icon slds-button_icon-bare" title="More options">
+          <svg class="slds-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+          <span class="slds-assistive-text">More options</span>
+        </button>
+        <button type="button" class="slds-button slds-button_icon slds-button_icon-bare" onclick="toggleAF()" title="Close">
+          <svg class="slds-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          <span class="slds-assistive-text">Close Agentforce</span>
+        </button>
       </div>
     </div>
-    <div class="af-chat" id="afChat" role="log" aria-live="polite">${msgs}</div>
-    <div class="af-input-wrap">
-      <input class="af-input" type="text" id="afInput" placeholder="Describe your task or ask a question..."
-             value="${esc(state.agentInput)}"
-             oninput="state.agentInput=this.value"
-             onkeydown="if(event.key==='Enter'&&this.value.trim()){sendMessage(this.value.trim());this.value='';state.agentInput=''}"/>
-      <button class="af-send-btn" title="Send" onclick="sendFromBtn()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="#0176d3"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+
+    <div class="wizard-af-chat" id="afChat" role="log" aria-live="polite" aria-label="Agentforce conversation">${msgs}</div>
+
+    <div class="wizard-chat-input-area">
+      <div class="slds-form-element slds-m-right_x-small" style="flex:1">
+        <label class="slds-form-element__label slds-assistive-text" for="afInput">Message Agentforce</label>
+        <div class="slds-form-element__control">
+          <input type="text" id="afInput" class="slds-input"
+                 placeholder="Describe your task or ask a question..."
+                 value="${h(S.afInput)}"
+                 oninput="S.afInput=this.value"
+                 onkeydown="if(event.key==='Enter'&&this.value.trim()){afSend(this.value.trim());this.value='';S.afInput=''}" />
+        </div>
+      </div>
+      <button type="button" class="slds-button slds-button_icon slds-button_icon-brand slds-button_icon-small"
+              onclick="afSendBtn()" title="Send message">
+        <svg class="slds-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        <span class="slds-assistive-text">Send message</span>
       </button>
     </div>
   </aside>`;
 
-  // Scroll chat to bottom
-  requestAnimationFrame(() => {
-    const chat = document.getElementById('afChat');
-    if (chat) chat.scrollTop = chat.scrollHeight;
-  });
+  requestAnimationFrame(()=>{const el=document.getElementById('afChat');if(el)el.scrollTop=el.scrollHeight;});
 }
 
-function renderFooter() {
-  const left = document.getElementById('footerLeft');
-  const right = document.getElementById('footerRight');
-  left.innerHTML = state.step > 1
-    ? `<button class="btn btn-neutral" onclick="goBack()">Back</button>` : '';
-  right.innerHTML =
-    `<button class="btn btn-neutral" onclick="alert('Cancelled')">Cancel</button>` +
-    (state.step < 3 ? `<button class="btn btn-brand" onclick="goNext()">Next</button>` : '') +
-    (state.step === 3 ? `<button class="btn btn-brand" onclick="doSave()">Save</button>` : '');
+// ─── Footer ───────────────────────────────────────────────────────
+function renderFooter(){
+  document.getElementById('footerLeft').innerHTML = S.step>1
+    ? `<button type="button" class="slds-button slds-button_neutral" onclick="goBack()">← Back</button>` : '';
+  document.getElementById('footerRight').innerHTML =
+    `<button type="button" class="slds-button slds-button_neutral" onclick="alert('Rule creation cancelled.')">Cancel</button>` +
+    (S.step<3 ? `<button type="button" class="slds-button slds-button_brand" onclick="goNext()">Next →</button>` : '') +
+    (S.step===3? `<button type="button" class="slds-button slds-button_brand" onclick="doSave()">Save Rule</button>` : '');
 }
 
-function renderMain() {
-  const m = document.getElementById('mainContent');
-  if (state.step === 1) m.innerHTML = renderStep1();
-  else if (state.step === 2) m.innerHTML = renderStep2();
-  else m.innerHTML = renderStep3();
-  // wire up select changes for conditions in step 2
-  if (state.step === 2) {
-    document.querySelectorAll('.condition-row').forEach(row => {
-      const gid = row.dataset.gid, cid = row.dataset.cid;
-      const selects = row.querySelectorAll('select');
-      const fields = ['resource', 'operator', 'value'];
-      selects.forEach((sel, i) => {
-        sel.onchange = () => {
-          const g = state.conditionGroups.find(x => x.id === gid);
-          const c = g && g.conditions.find(x => x.id === cid);
-          if (c) { c[fields[i]] = sel.value; refreshExpr(); }
-        };
-      });
-    });
-  }
-}
-
-function render() {
+// ─── Render ───────────────────────────────────────────────────────
+function render(){
   renderProgress();
-  renderMain();
-  renderAgentforce();
+  const m=document.getElementById('mainContent');
+  if(S.step===1) m.innerHTML=renderStep1();
+  else if(S.step===2) m.innerHTML=renderStep2();
+  else m.innerHTML=renderStep3();
+  renderAF();
   renderFooter();
 }
 
-// ─── Actions ─────────────────────────────────────────────────────
-function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// ─── Event handlers ───────────────────────────────────────────────
+function gotoStep(s){ if(s<S.step){S.step=s;render();} }
+function goNext(){  if(S.step<3){S.step++;render();} }
+function goBack(){  if(S.step>1){S.step--;render();} }
+function setFlag(v){ S.flag=v; updateExpr(); }
+function setActionWhen(v){ S.actionWhen=v; updateExpr(); }
+function setGroupAction(gid,v){ const g=S.groups.find(x=>x.id===gid);if(g){g.actionWhen=v;updateExpr();} }
+function condChange(gid,cid,field,val){
+  const g=S.groups.find(x=>x.id===gid);
+  const c=g&&g.conditions.find(x=>x.id===cid);
+  if(c){c[field]=val;updateExpr();}
 }
-function goStep(s) { if (s < state.step) { state.step = s; render(); } }
-function goNext()  { if (state.step < 3) { state.step++; render(); } }
-function goBack()  { if (state.step > 1) { state.step--; render(); } }
-function setEnabled(v)    { state.ruleEnabled = v; }
-function setFlag(v)       { state.selectedFlag = v; refreshExpr(); }
-function setActionWhen(v) { state.actionWhen = v; refreshExpr(); }
-function setGroupAction(gid, v) {
-  const g = state.conditionGroups.find(x => x.id === gid);
-  if (g) { g.actionWhen = v; refreshExpr(); }
+function updateExpr(){
+  const b=document.getElementById('exprBox');
+  if(b) b.textContent=expression();
 }
-function refreshExpr() {
-  const box = document.getElementById('exprBox');
-  if (box) box.textContent = resultingExpression();
-}
-function addConditionToRoot() {
-  const root = state.conditionGroups.find(g => !g.isNested);
-  if (root) { root.conditions.push(newCondition(root.conditions.length > 0)); renderMain(); }
-}
-function addConditionToGroup(gid) {
-  const g = state.conditionGroups.find(x => x.id === gid);
-  if (g) { g.conditions.push(newCondition(g.conditions.length > 0)); renderMain(); }
-}
-function addGroup() {
-  state.conditionGroups.push(newGroup(true, state.conditionGroups.length > 0));
-  renderMain();
-}
-function removeCondition(gid, cid) {
-  const g = state.conditionGroups.find(x => x.id === gid);
-  if (!g) return;
-  g.conditions = g.conditions.filter(c => c.id !== cid);
-  g.conditions.forEach((c, i) => { c.showAnd = i > 0; });
-  if (g.conditions.length === 0 && g.isNested) {
-    state.conditionGroups = state.conditionGroups.filter(x => x.id !== gid);
-    state.conditionGroups.forEach((x, i) => { x.showConnector = i > 0; });
+function addCondToRoot(){
+  const root=S.groups.find(g=>!g.isNested);
+  if(root){root.conditions.push(newCond(root.conditions.length>0));
+    document.getElementById('condGroups').innerHTML=renderCondGroups();
   }
-  renderMain();
 }
-function toggleAf() { state.showAgentforce = !state.showAgentforce; renderAgentforce(); }
+function addCondToGroup(gid){
+  const g=S.groups.find(x=>x.id===gid);
+  if(g){g.conditions.push(newCond(g.conditions.length>0));render();}
+}
+function addGroup(){
+  S.groups.push(newGroup(true, S.groups.length>0)); render();
+}
+function removeCond(gid,cid){
+  const g=S.groups.find(x=>x.id===gid);if(!g)return;
+  g.conditions=g.conditions.filter(c=>c.id!==cid);
+  g.conditions.forEach((c,i)=>{c.showAnd=i>0;});
+  if(g.conditions.length===0&&g.isNested){
+    S.groups=S.groups.filter(x=>x.id!==gid);
+    S.groups.forEach((x,i)=>{x.showConnector=i>0;});
+  }
+  render();
+}
+function renderCondGroups(){
+  return S.groups.map(g=>{
+    const connector=g.showConnector?`<div class="slds-m-bottom_x-small"><span class="wizard-and-connector">AND</span></div>`:'';
+    const rows=g.conditions.map(c=>renderCondRow(g,c)).join('');
+    if(g.isNested){
+      return `<div>${connector}<div class="wizard-nested-box slds-m-bottom_small">
+        ${comboboxField('Take Action When...',`ga-${g.id}`,ACTION_OPTS,g.actionWhen,`setGroupAction('${g.id}',this.value)`,'slds-m-bottom_x-small')}
+        ${rows}
+        <button type="button" class="slds-button slds-button_neutral slds-button_small slds-m-top_x-small" onclick="addCondToGroup('${g.id}')">+ Add Condition</button>
+      </div></div>`;
+    }
+    return `<div>${connector}${rows}</div>`;
+  }).join('');
+}
+function toggleAF(){ S.showAF=!S.showAF; renderAF(); }
 
-// Agentforce
-function selectAgentOpt(msgId, val) {
-  const m = state.messages.find(x => x.id === msgId);
-  if (m && m.options) m.options.forEach(o => { o.checked = o.value === val; });
+// Agentforce chat
+function afOptSelect(mid,val){
+  const m=S.msgs.find(x=>x.id===mid);
+  if(m&&m.opts) m.opts.forEach(o=>{o.checked=o.value===val;});
 }
-function agentApply(msgId) {
-  const m = state.messages.find(x => x.id === msgId);
-  if (m) m.showApplyCancel = false;
-  addAgentMsg('Your conditions have been applied. Type "complete" to proceed to the summary.');
+function afApply(mid){
+  const m=S.msgs.find(x=>x.id===mid);if(m)m.showAC=false;
+  addAgentMsg("Your conditions have been applied. Type \"complete\" to proceed to the summary.");
 }
-function agentCancel(msgId) {
-  const m = state.messages.find(x => x.id === msgId);
-  if (m) m.showApplyCancel = false;
-  renderAgentforce();
+function afCancel(mid){
+  const m=S.msgs.find(x=>x.id===mid);if(m)m.showAC=false;
+  renderAF();
 }
-function sendFromBtn() {
-  const inp = document.getElementById('afInput');
-  if (inp && inp.value.trim()) {
-    sendMessage(inp.value.trim());
-    inp.value = '';
-    state.agentInput = '';
-  }
+function afSendBtn(){
+  const inp=document.getElementById('afInput');
+  if(inp&&inp.value.trim()){afSend(inp.value.trim());inp.value='';S.afInput='';}
 }
-function sendMessage(text) {
-  state.messages.push({ id: `msg-${_mid++}`, isAgent: false, text });
-  renderAgentforce();
-  setTimeout(() => handleAgentReply(text), 400);
+function afSend(text){
+  S.msgs.push({id:`m${_m++}`,isAgent:false,text});
+  renderAF();
+  setTimeout(()=>agentReply(text),400);
 }
-function addAgentMsg(text, options = null, showApplyCancel = false) {
-  state.messages.push({ id: `msg-${_mid++}`, isAgent: true, text, options, showApplyCancel });
-  renderAgentforce();
+function addAgentMsg(text,opts=null,showAC=false){
+  S.msgs.push({id:`m${_m++}`,isAgent:true,text,opts,showAC});
+  renderAF();
 }
-function handleAgentReply(text) {
-  const lower = text.toLowerCase();
-  if (lower.includes('condition') || lower.includes('laptop') || lower.includes('apply')) {
-    addAgentMsg(
-      'I will add the conditions based on your input. Note: Anytime your condition is complete, please type "complete" so I can summarize your condition.',
-      null, true
-    );
-  } else if (lower.includes('complete')) {
-    addAgentMsg(`Thanks! To summarize: "${naturalLanguageSummary()}". You can go to the next section to see the complete summary and resulting expression.`);
+function agentReply(text){
+  const l=text.toLowerCase();
+  if(l.includes('condition')||l.includes('laptop')||l.includes('apply')){
+    addAgentMsg('I will add the conditions based on your input. Anytime your condition is complete, please type "complete" so I can summarize it.',null,true);
+  } else if(l.includes('complete')){
+    addAgentMsg(`Thanks! To summarize: "${summary()}". Go to the next step to see the full summary and resulting expression.`);
   } else {
-    addAgentMsg('Thank you, please type in your condition.');
+    addAgentMsg('Thank you, please type in your condition (e.g. "CI Type Equals Laptop").');
   }
 }
-function doSave() {
-  const payload = {
-    ruleName: state.ruleName,
-    ruleDescription: state.ruleDescription,
-    ruleEnabled: state.ruleEnabled,
-    selectedFlag: state.selectedFlag,
-    actionWhen: state.actionWhen,
-    conditionGroups: state.conditionGroups,
-    resultingExpression: resultingExpression()
-  };
-  alert('Rule saved!\n\n' + JSON.stringify(payload, null, 2));
+function doSave(){
+  alert(`Rule saved!\n\nName: ${S.ruleName||'(none)'}\nFlag: ${S.flag||'(none)'}\nExpression: ${expression()}`);
 }
 
-// ─── Init ─────────────────────────────────────────────────────────
+// ─── Boot ─────────────────────────────────────────────────────────
 render();
 </script>
 </body>
