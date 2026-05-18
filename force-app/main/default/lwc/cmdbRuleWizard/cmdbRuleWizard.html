@@ -1,0 +1,405 @@
+<template>
+    <div class="slds-scope">
+
+        <!-- Page Header -->
+        <div class="slds-page-header wizard-page-header">
+            <div class="slds-page-header__row">
+                <div class="slds-page-header__col-title">
+                    <h1 class="slds-page-header__title slds-text-heading_large">Add new Rule</h1>
+                </div>
+            </div>
+        </div>
+
+        <!-- Body: Left panel + Main content + Agentforce -->
+        <div class="slds-grid wizard-body">
+
+            <!-- ── Left: Progress + Illustration ── -->
+            <div class="slds-col slds-border_right slds-p-around_medium slds-grid slds-grid_vertical slds-grid_align-spread wizard-left-panel">
+                <div>
+                    <!-- Illustration placeholder -->
+                    <div class="slds-m-bottom_large slds-text-align_center wizard-illustration-box">
+                        <img src="/resource/cmdb_illustration"
+                             alt="Person sitting at desk with plants, illustrating rule building"
+                             class="wizard-illustration-img"
+                             onerror="this.style.display='none'" />
+                    </div>
+
+                    <!-- SLDS Progress Indicator (vertical) — blueprint: slds-progress / slds-progress_vertical -->
+                    <div class="slds-progress slds-progress_vertical" aria-label="Rule creation steps">
+                        <ol class="slds-progress__list">
+                            <template for:each={steps} for:item="step">
+                                <li key={step.id} class={step.itemClass}>
+                                    <button
+                                        type="button"
+                                        class="slds-button slds-progress__marker"
+                                        onclick={handleStepClick}
+                                        data-step={step.id}
+                                        aria-current={step.ariaCurrent}>
+                                        <template if:true={step.completed}>
+                                            <lightning-icon
+                                                icon-name="utility:check"
+                                                size="xx-small"
+                                                alternative-text="Completed">
+                                            </lightning-icon>
+                                        </template>
+                                        <span class="slds-assistive-text">{step.ariaLabel}</span>
+                                    </button>
+                                    <div class="slds-progress__item_content">
+                                        <span class={step.labelClass}>{step.label}</span>
+                                    </div>
+                                </li>
+                            </template>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Help text -->
+                <p class="slds-text-body_small slds-text-color_weak slds-m-top_large">
+                    Rules define ways to make sure your database is compliant, correct and complete.
+                    <a href="#" class="slds-text-color_brand">Learn more</a>
+                </p>
+            </div>
+
+            <!-- ── Main Content ── -->
+            <div class="slds-col slds-p-around_medium wizard-main-content">
+
+                <!-- STEP 1: Define Rule -->
+                <template if:true={isStep1}>
+                    <section class="slds-card wizard-card" aria-labelledby="step1-title">
+                        <div class="slds-grid slds-grid_align-spread slds-m-bottom_medium">
+                            <h2 class="slds-text-heading_medium" id="step1-title">Step 1 : Define Rule</h2>
+                            <div class="slds-grid slds-grid_vertical-align-center wizard-toggle-row">
+                                <span class="slds-text-body_regular slds-m-right_x-small">Enabled</span>
+                                <lightning-helptext content="Enable or disable this rule"></lightning-helptext>
+                                <lightning-input
+                                    type="toggle"
+                                    label="Rule enabled"
+                                    checked={ruleEnabled}
+                                    onchange={handleEnabledToggle}
+                                    variant="label-hidden"
+                                    class="slds-m-left_x-small">
+                                </lightning-input>
+                            </div>
+                        </div>
+
+                        <lightning-input
+                            label="Rule name"
+                            value={ruleName}
+                            placeholder="Compliance Example 1"
+                            onchange={handleRuleNameChange}
+                            class="slds-m-bottom_medium">
+                        </lightning-input>
+
+                        <lightning-textarea
+                            label="Description"
+                            value={ruleDescription}
+                            placeholder="Lorem ipsum"
+                            onchange={handleDescriptionChange}
+                            max-length="500">
+                        </lightning-textarea>
+                    </section>
+                </template>
+
+                <!-- STEP 2: Define Criteria -->
+                <template if:true={isStep2}>
+                    <section class="slds-card wizard-card" aria-labelledby="step2-title">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium" id="step2-title">Step 2 : Define Criteria</h2>
+
+                        <!-- Resulting Expression -->
+                        <div class="slds-m-bottom_large">
+                            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_x-small" id="expr-label">Resulting Expression</p>
+                            <div class="slds-box slds-box_x-small wizard-expr-box"
+                                 role="status" aria-live="polite" aria-labelledby="expr-label">
+                                {resultingExpression}
+                            </div>
+                        </div>
+
+                        <!-- Mark CI as [flag] when -->
+                        <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_medium wizard-flag-row">
+                            <span class="slds-text-body_regular slds-m-right_x-small">Mark a CI as</span>
+                            <lightning-combobox
+                                name="flag"
+                                label="Flag"
+                                value={selectedFlag}
+                                options={flagOptions}
+                                onchange={handleFlagChange}
+                                variant="label-hidden"
+                                class="wizard-flag-combobox">
+                            </lightning-combobox>
+                            <span class="slds-text-body_regular slds-m-left_x-small">when</span>
+                        </div>
+
+                        <!-- Take Action When -->
+                        <div class="slds-m-bottom_medium">
+                            <p class="slds-text-body_regular slds-m-bottom_x-small">Take Action When</p>
+                            <lightning-combobox
+                                name="actionWhen"
+                                label="Take action when"
+                                value={actionWhen}
+                                options={actionWhenOptions}
+                                onchange={handleActionWhenChange}
+                                variant="label-hidden"
+                                class="wizard-action-combobox">
+                            </lightning-combobox>
+                        </div>
+
+                        <!-- Condition Groups -->
+                        <template for:each={conditionGroups} for:item="group">
+                            <div key={group.id} class="slds-m-bottom_small">
+
+                                <!-- AND connector between groups -->
+                                <template if:true={group.showConnector}>
+                                    <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_x-small">
+                                        <span class="slds-badge wizard-and-badge">AND</span>
+                                    </div>
+                                </template>
+
+                                <div class={group.boxClass}>
+                                    <!-- Nested group header -->
+                                    <template if:true={group.isNested}>
+                                        <div class="slds-m-bottom_x-small">
+                                            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_xx-small">Take Action When...</p>
+                                            <lightning-combobox
+                                                name="groupActionWhen"
+                                                label="Group take action when"
+                                                value={group.actionWhen}
+                                                options={actionWhenOptions}
+                                                onchange={handleGroupActionWhenChange}
+                                                data-group-id={group.id}
+                                                variant="label-hidden"
+                                                class="wizard-group-action-combobox">
+                                            </lightning-combobox>
+                                        </div>
+                                    </template>
+
+                                    <!-- Conditions -->
+                                    <template for:each={group.conditions} for:item="condition">
+                                        <div key={condition.id} class="slds-grid slds-grid_vertical-align-end slds-m-bottom_x-small wizard-condition-row">
+                                            <template if:true={condition.showAnd}>
+                                                <span class="slds-text-body_small slds-text-color_weak wizard-and-label">AND</span>
+                                            </template>
+                                            <template if:false={condition.showAnd}>
+                                                <span class="wizard-and-spacer" aria-hidden="true"></span>
+                                            </template>
+
+                                            <lightning-combobox
+                                                label="Resource"
+                                                name="resource"
+                                                value={condition.resource}
+                                                options={resourceOptions}
+                                                onchange={handleConditionChange}
+                                                data-group-id={group.id}
+                                                data-condition-id={condition.id}
+                                                data-field="resource"
+                                                class="slds-col wizard-resource-field">
+                                            </lightning-combobox>
+
+                                            <lightning-combobox
+                                                label="Operator"
+                                                name="operator"
+                                                value={condition.operator}
+                                                options={operatorOptions}
+                                                onchange={handleConditionChange}
+                                                data-group-id={group.id}
+                                                data-condition-id={condition.id}
+                                                data-field="operator"
+                                                class="slds-col wizard-operator-field">
+                                            </lightning-combobox>
+
+                                            <lightning-combobox
+                                                label="Value"
+                                                name="value"
+                                                value={condition.value}
+                                                options={valueOptions}
+                                                onchange={handleConditionChange}
+                                                data-group-id={group.id}
+                                                data-condition-id={condition.id}
+                                                data-field="value"
+                                                class="slds-col wizard-value-field">
+                                            </lightning-combobox>
+
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                variant="border-filled"
+                                                alternative-text="Remove condition"
+                                                onclick={handleRemoveCondition}
+                                                data-group-id={group.id}
+                                                data-condition-id={condition.id}
+                                                class="slds-m-bottom_xx-small">
+                                            </lightning-button-icon>
+                                        </div>
+                                    </template>
+
+                                    <template if:true={group.isNested}>
+                                        <lightning-button
+                                            label="+ Add Condition"
+                                            variant="neutral"
+                                            onclick={handleAddCondition}
+                                            data-group-id={group.id}
+                                            class="slds-m-top_x-small">
+                                        </lightning-button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Root add buttons -->
+                        <div class="slds-grid slds-m-top_small wizard-add-buttons">
+                            <lightning-button label="+ Add Condition" variant="neutral" onclick={handleAddConditionToRoot}></lightning-button>
+                            <lightning-button label="+ Add Group" variant="neutral" onclick={handleAddGroup}></lightning-button>
+                        </div>
+                    </section>
+                </template>
+
+                <!-- STEP 3: Summary -->
+                <template if:true={isStep3}>
+                    <section class="slds-card wizard-card" aria-labelledby="step3-title">
+                        <h2 class="slds-text-heading_medium slds-m-bottom_medium" id="step3-title">Step 3 : Summary</h2>
+
+                        <div class="slds-m-bottom_large">
+                            <p class="slds-text-body_regular slds-m-bottom_x-small" id="conditions-label">Your conditions</p>
+                            <div class="slds-box slds-box_x-small wizard-summary-box" aria-labelledby="conditions-label">
+                                {naturalLanguageSummary}
+                            </div>
+                        </div>
+
+                        <div class="slds-m-bottom_large">
+                            <p class="slds-text-body_regular slds-m-bottom_x-small" id="expression-label">Resulting Expression</p>
+                            <div class="slds-box slds-box_x-small wizard-expr-box" aria-labelledby="expression-label">
+                                {resultingExpression}
+                            </div>
+                        </div>
+                    </section>
+                </template>
+            </div>
+
+            <!-- ── Agentforce Side Panel ── -->
+            <template if:true={showAgentforce}>
+                <aside class="wizard-agentforce-panel" aria-label="Agentforce assistant">
+                    <!-- Header -->
+                    <div class="slds-grid slds-grid_vertical-align-center slds-p-around_small slds-border_bottom wizard-agentforce-header">
+                        <button type="button" class="wizard-agentforce-title slds-button slds-button_reset" onclick={handleAgentforceToggle}>
+                            Agentforce ▾
+                        </button>
+                        <div class="slds-col_bump-left slds-grid wizard-agentforce-header-icons">
+                            <lightning-button-icon icon-name="utility:info"       variant="bare" alternative-text="Agentforce info"></lightning-button-icon>
+                            <lightning-button-icon icon-name="utility:threedots"  variant="bare" alternative-text="More options"></lightning-button-icon>
+                            <lightning-button-icon icon-name="utility:pin"        variant="bare" alternative-text="Pin panel"></lightning-button-icon>
+                            <lightning-button-icon icon-name="utility:close"      variant="bare" alternative-text="Close Agentforce" onclick={handleCloseAgentforce}></lightning-button-icon>
+                        </div>
+                    </div>
+
+                    <!-- Chat log -->
+                    <div class="slds-p-around_small wizard-agentforce-chat"
+                         data-id="chat-scroll"
+                         role="log"
+                         aria-live="polite"
+                         aria-label="Agentforce conversation">
+                        <template for:each={chatMessages} for:item="msg">
+                            <div key={msg.id} class="slds-m-bottom_small">
+                                <!-- Agent message -->
+                                <template if:true={msg.isAgent}>
+                                    <div class="slds-grid slds-grid_vertical-align-start wizard-agent-msg-row">
+                                        <div class="wizard-agent-avatar" aria-hidden="true">
+                                            <lightning-icon icon-name="utility:einstein" size="xx-small" alternative-text="Agentforce"></lightning-icon>
+                                        </div>
+                                        <div class="slds-box slds-box_x-small wizard-agent-bubble">
+                                            <p class="slds-m-bottom_x-small">{msg.text}</p>
+                                            <template if:true={msg.options}>
+                                                <fieldset class="slds-form-element">
+                                                    <legend class="slds-assistive-text">Select flag option</legend>
+                                                    <template for:each={msg.options} for:item="opt">
+                                                        <div key={opt.label} class="slds-form-element__control slds-m-top_xx-small">
+                                                            <lightning-input
+                                                                type="radio"
+                                                                name={msg.id}
+                                                                value={opt.value}
+                                                                label={opt.label}
+                                                                checked={opt.checked}
+                                                                onchange={handleAgentOptionSelect}
+                                                                data-msg-id={msg.id}>
+                                                            </lightning-input>
+                                                        </div>
+                                                    </template>
+                                                </fieldset>
+                                            </template>
+                                            <template if:true={msg.showApplyCancel}>
+                                                <div class="slds-grid slds-m-top_x-small wizard-apply-cancel">
+                                                    <lightning-button label="Apply"  variant="neutral" onclick={handleAgentApply}  data-msg-id={msg.id} class="slds-size_1-of-2"></lightning-button>
+                                                    <lightning-button label="Cancel" variant="neutral" onclick={handleAgentCancel} data-msg-id={msg.id} class="slds-size_1-of-2"></lightning-button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- User message -->
+                                <template if:false={msg.isAgent}>
+                                    <div class="slds-grid slds-grid_align-end slds-grid_vertical-align-start wizard-user-msg-row">
+                                        <div class="slds-box slds-box_x-small wizard-user-bubble">
+                                            <p>{msg.text}</p>
+                                        </div>
+                                        <div class="wizard-user-avatar" aria-hidden="true">U</div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Input -->
+                    <div class="slds-p-around_small slds-border_top">
+                        <div class="slds-grid slds-grid_vertical-align-center wizard-chat-input-wrap">
+                            <lightning-input
+                                type="text"
+                                label="Ask Agentforce"
+                                placeholder="Describe your task or ask a question..."
+                                value={agentInput}
+                                onchange={handleAgentInputChange}
+                                onkeydown={handleAgentInputKeydown}
+                                variant="label-hidden"
+                                class="wizard-chat-input">
+                            </lightning-input>
+                            <lightning-button-icon
+                                icon-name="utility:send"
+                                variant="bare"
+                                alternative-text="Send message"
+                                onclick={handleAgentSend}>
+                            </lightning-button-icon>
+                        </div>
+                    </div>
+                </aside>
+            </template>
+
+            <!-- Collapsed Agentforce tab -->
+            <template if:false={showAgentforce}>
+                <button type="button"
+                        class="wizard-agentforce-collapsed slds-button slds-button_reset"
+                        onclick={handleAgentforceToggle}
+                        aria-label="Open Agentforce panel">
+                    <span class="wizard-agentforce-collapsed-label" aria-hidden="true">◀ Agentforce</span>
+                </button>
+            </template>
+        </div>
+
+        <!-- ── Footer ── -->
+        <div class="slds-grid slds-grid_align-spread slds-p-around_small slds-border_top wizard-footer"
+             role="navigation" aria-label="Wizard step navigation">
+            <div>
+                <template if:true={showBack}>
+                    <lightning-button label="Back" variant="neutral" onclick={handleBack}></lightning-button>
+                </template>
+            </div>
+            <div class="slds-grid wizard-footer-actions">
+                <template if:true={showCancel}>
+                    <lightning-button label="Cancel" variant="neutral" onclick={handleCancel}></lightning-button>
+                </template>
+                <template if:true={showNext}>
+                    <lightning-button label="Next" variant="brand" onclick={handleNext}></lightning-button>
+                </template>
+                <template if:true={showSave}>
+                    <lightning-button label="Save" variant="brand" onclick={handleSave}></lightning-button>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>
